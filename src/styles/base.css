@@ -1,0 +1,96 @@
+:root {
+  --ink: #23171c;
+  --wood-dark: #5e321a;
+  --wood-mid: #8c4f28;
+  --wood-light: #c98344;
+  --parchment: #f5dfb4;
+  --parchment-deep: #e3c288;
+  --cream-btn: #f5ecd8;
+  --cream-shadow: #c7b695;
+  --text-dark: #2c1912;
+  --text-light: #fff9ec;
+  --accent-red: #e83b3b;
+  --accent-amber: #f59827;
+  --accent-green: #4db85b;
+  --target-size: 32px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --target-size: 44px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #1a2d1d;
+  color: var(--text-light);
+  font-family: 'Handjet', system-ui, -apple-system, sans-serif;
+  font-size: clamp(0.98rem, 0.92rem + 0.35vw, 1.15rem);
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  text-wrap: balance;
+}
+
+p,
+li {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.px-icon {
+  display: inline-block;
+  flex: none;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.game-viewport {
+  position: relative;
+  block-size: 100dvh;
+  inline-size: 100dvw;
+  max-inline-size: 560px;
+  margin-inline: auto;
+  background: #2596de;
+  overflow: hidden;
+}
+
+@media (min-width: 720px) {
+  .game-viewport {
+    border-inline: 3px solid var(--ink);
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.65);
+  }
+}
+
+.world-stage {
+  position: absolute;
+  inset: 0;
+}
+
+.canvas-host {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.canvas-host canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  touch-action: none;
+  user-select: none;
+}

@@ -1,0 +1,61 @@
+.wood-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.wood-dialog {
+  inline-size: min(92dvw, 410px);
+  max-block-size: 82dvh;
+  padding: 1.15rem;
+  border-radius: 14px;
+  border: 4px solid var(--ink);
+  background: var(--parchment);
+  color: var(--text-dark);
+  box-shadow: inset 0 0 0 4px var(--wood-mid), 0 14px 36px rgba(0, 0, 0, 0.65);
+}
+
+.wood-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.wood-dialog::backdrop {
+  background: rgba(12, 18, 28, 0.72);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.dialog-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--wood-dark);
+}
+
+.dialog-body {
+  font-size: 0.94rem;
+  color: #4f2f1e;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  overflow-y: auto;
+}
+
+.dialog-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.dialog-stat-card {
+  background: rgba(255, 248, 228, 0.8);
+  border: 2px solid var(--wood-mid);
+  border-radius: 8px;
+  padding: 0.45rem 0.6rem;
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
