@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  base: '/ember-trail/',
   build: {
     target: 'es2022',
   },
@@ -21,7 +22,8 @@ export default defineConfig({
         background_color: '#0d141a',
         display: 'standalone',
         orientation: 'portrait',
-        start_url: '/',
+        start_url: '/ember-trail/',
+        scope: '/ember-trail/',
         icons: [
           {
             src: 'icons/icon-192.png',
