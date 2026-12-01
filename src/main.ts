@@ -10,8 +10,7 @@ import './styles/dialog.css';
 
 import Phaser from 'phaser';
 import { registerSW } from 'virtual:pwa-register';
-import { createSeamlessWorldRun } from './core/gen/worldGenerator.ts';
-import { createRng, SeededRng } from './core/rng.ts';
+import { createTinyIslandRun } from './core/gen/islandGenerator.ts';
 import { applyCommand, stepSimulation } from './core/sim/engine.ts';
 import { PlayerCommand, RunState } from './core/types.ts';
 import { soundEngine } from './platform/audio.ts';
@@ -22,17 +21,14 @@ import { HudController } from './ui/hudController.ts';
 async function bootstrap(): Promise<void> {
   registerSW({
     immediate: false,
-    onNeedRefresh() {
-      // Updated SW waits cleanly for next launch
-    },
+    onNeedRefresh() {},
   });
 
   const saved = await loadRunState();
   let runState: RunState =
-    saved && saved.version === 3 && saved.phase === 'PLAYING'
+    saved && saved.version === 4 && saved.phase === 'PLAYING'
       ? saved
-      : createSeamlessWorldRun();
-  let rng: SeededRng = createRng((runState.seed ^ Math.floor(runState.elapsedSec * 100)) >>> 0);
+      : createTinyIslandRun();
 
   const worldScene = new WorldScene();
 
@@ -40,19 +36,17 @@ async function bootstrap(): Promise<void> {
     onCommand: (cmd: PlayerCommand) => {
       soundEngine.unlock();
       applyCommand(runState, cmd);
-      hud.update(runState, worldScene.cameras?.main);
+      hud.update(runState);
     },
     onCenterHero: () => worldScene.centerOnHero(),
-    onCenterBase: (baseId) => worldScene.centerOnBase(baseId),
     onPanToWorld: (wx, wy) => worldScene.panToWorld(wx, wy),
     onWorldPopup: (wx, wy, text) => worldScene.spawnPopup(wx, wy, text),
     onRestartRun: () => {
       void clearRunState();
-      runState = createSeamlessWorldRun();
-      rng = createRng(runState.seed);
+      runState = createTinyIslandRun();
       hud.resetDialogs();
       worldScene.rebuildWorld(runState);
-      hud.update(runState, worldScene.cameras?.main);
+      hud.update(runState);
     },
   });
 
@@ -64,18 +58,15 @@ async function bootstrap(): Promise<void> {
       if (runState.phase !== 'PLAYING') {
         void clearRunState();
       }
-      hud.update(runState, worldScene.cameras?.main);
+      hud.update(runState);
     },
-    () => {
-      hud.openBaseSheet();
-    },
-    () => {
-      hud.openTribeSheet();
-    },
+    () => hud.openCampSheet(),
+    () => hud.openTribeSheet(),
+    () => hud.openFarmSheet(),
   );
 
   const canvasHost = document.getElementById('game-canvas-host')!;
-  const game = new Phaser.Game({
+  new Phaser.Game({
     type: Phaser.AUTO,
     parent: canvasHost,
     width: canvasHost.clientWidth || 390,
@@ -99,7 +90,7 @@ async function bootstrap(): Promise<void> {
     lastTs = now;
 
     if (!document.hidden && runState.phase === 'PLAYING') {
-      stepSimulation(runState, rng, rawDt);
+      stepSimulation(runState, rawDt);
       if (runState.phase !== 'PLAYING') {
         void clearRunState();
       }
@@ -108,7 +99,7 @@ async function bootstrap(): Promise<void> {
     uiTimer += rawDt;
     if (uiTimer >= 0.14) {
       uiTimer = 0;
-      hud.update(runState, game.scene.isActive('WorldScene') ? worldScene.cameras.main : undefined);
+      hud.update(runState);
     }
 
     saveTimer += rawDt;
@@ -134,7 +125,7 @@ async function bootstrap(): Promise<void> {
   });
   window.addEventListener('pagehide', persistIfPlaying);
 
-  hud.update(runState, undefined);
+  hud.update(runState);
 }
 
 void bootstrap();

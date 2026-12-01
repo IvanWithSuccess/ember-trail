@@ -2,6 +2,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export type PixelIconName =
   | 'heart'
+  | 'heartEmpty'
   | 'flame'
   | 'food'
   | 'wood'
@@ -30,6 +31,7 @@ export type PixelIconName =
   | 'relic'
   | 'tribe'
   | 'alert'
+  | 'goods'
   | 'bridge';
 
 type RectSpec = [number, number, number, number, string];
@@ -41,6 +43,12 @@ const ICON_RECTS: Record<PixelIconName, RectSpec[]> = {
     [2, 4, 4, 3, '#e83b3b'], [10, 4, 4, 3, '#e83b3b'], [2, 6, 12, 3, '#e83b3b'],
     [4, 9, 8, 2, '#c92828'], [6, 11, 4, 2, '#c92828'],
     [3, 5, 2, 2, '#ff8f8f'],
+  ],
+  heartEmpty: [
+    [2, 3, 4, 2, '#23171c'], [10, 3, 4, 2, '#23171c'],
+    [1, 5, 14, 4, '#23171c'], [2, 9, 12, 2, '#23171c'], [4, 11, 8, 2, '#23171c'], [6, 13, 4, 2, '#23171c'],
+    [2, 4, 4, 3, '#535f6e'], [10, 4, 4, 3, '#535f6e'], [2, 6, 12, 3, '#444e5c'],
+    [4, 9, 8, 2, '#3a424d'], [6, 11, 4, 2, '#3a424d'],
   ],
   flame: [
     [7, 1, 2, 2, '#de5b21'], [5, 3, 6, 3, '#de5b21'], [3, 6, 10, 6, '#f59827'],
@@ -142,6 +150,9 @@ const ICON_RECTS: Record<PixelIconName, RectSpec[]> = {
   alert: [
     [7, 2, 2, 2, '#ff4d4d'], [5, 4, 6, 4, '#ff4d4d'], [3, 8, 10, 5, '#c92828'],
     [7, 5, 2, 5, '#fff7c4'], [7, 11, 2, 2, '#fff7c4'],
+  ],
+  goods: [
+    [3, 5, 10, 6, '#d98f4e'], [4, 4, 8, 2, '#ffd84d'], [5, 7, 6, 4, '#b06735'], [6, 5, 4, 2, '#fff7c4'],
   ],
   bridge: [
     [2, 7, 12, 3, '#b06735'], [3, 8, 2, 5, '#7d4425'], [11, 8, 2, 5, '#7d4425'],

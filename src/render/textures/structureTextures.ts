@@ -1,16 +1,6 @@
 import Phaser from 'phaser';
 import { registerPixelTexture } from './pixelPainter.ts';
 
-const HEARTH_OFF = [
-  '.....nnnnnn.....',
-  '...nnKKKKKKnn...',
-  '..nKKbBllBbKKn..',
-  '..nKbllllllBKn..',
-  '..nKKbbbbbbKKn..',
-  '...nnKKKKKKnn...',
-  '.....nnnnnn.....',
-];
-
 const HEARTH_LIT_1 = [
   '.......nn.......',
   '......nOon......',
@@ -39,7 +29,7 @@ const HEARTH_LIT_2 = [
   '.....nnnnnn.....',
 ];
 
-const BASE_CAMP = [
+const TENT_1 = [
   '.........nnnn.........',
   '.......nnUUUUnn.......',
   '......nUUUUUUUUn......',
@@ -52,18 +42,7 @@ const BASE_CAMP = [
   '..nnnnnnnnnnnnnnnnnn..',
 ];
 
-const BASE_HOUSE_RUIN = [
-  '.......nnnn...........',
-  '.....nnbbbbbnn........',
-  '....nbBBbbbbBbn.......',
-  '...nbllbb..nnbbn......',
-  '..nBbbbnn..nKbbBn.....',
-  '.nbbbbBbn..nbbbbbn....',
-  '.nBbbbBbn..nbbbBbn....',
-  '.nnnnnnnnnnnnnnnnn....',
-];
-
-const BASE_HOUSE_BUILT = [
+const TENT_2 = [
   '.......nnnnnnnn.......',
   '.....nnRRRRRRRRnn.....',
   '....nRRRRrrrrRRRRn....',
@@ -71,93 +50,21 @@ const BASE_HOUSE_BUILT = [
   '..nRRRRrrrrrrrrRRRRn..',
   '.nBBBBBBBBBBBBBBBBBBn.',
   '.nBllllBYYnnYYBllllBn.',
-  '.nBllllBYYnnYYBllllBn.',
   '.nBbbbbBnnbbnnBbbbbBn.',
   '.nBbbbbBnbBBbnBbbbbBn.',
   '.nnnnnnnnnnnnnnnnnnnn.',
 ];
 
-const BASE_PLANE_RUIN = [
-  '......nnnnnn..........',
-  '....nnIIIIIInnnn......',
-  '..nnIIMMMMMMKKIInn....',
-  '.nIIMMMMkkMMMMMMIIn...',
-  'nIMMmmKKkkkkMMmiIIn...',
-  '.nKKkkkkkKKKkkkkKKn...',
-  '..nnnnnnnnnnnnnnnn....',
-];
-
-const BASE_PLANE_BUILT = [
-  '.........nn...........',
-  '.........yI...........',
-  '......nnnIInnn........',
-  '....nnIIMMMMIInnnn....',
-  '..nnIIMMYyYMMMIIMMn...',
-  '.nIIMMMMYyYMMMMMMIIn..',
-  'nIMMMMMBBBBBBMMMIIMn..',
-  '.nKKKKKbbbbbbKKKKKn...',
-  '..nnnnnnnnnnnnnnnn....',
-];
-
-const BASE_SWAMP_RUIN = [
-  '....nnnn....nnnn....',
-  '...nBBBBnnnnBBBBn...',
-  '..nbllllbbbbllllbn..',
-  '..nbb..bbbbbb..bbn..',
-  '..nBn..nBbbBn..nBn..',
-  '..nnn..nnnnnn..nnn..',
-];
-
-const BASE_SWAMP_BUILT = [
-  '.....nnnnnnnnnn.....',
-  '...nnPPPPPPPPPPnn...',
-  '..nPPttPPPPPPttPPn..',
-  '.nBBBBBBBBBBBBBBBBn.',
-  '.nBllYYBnnbbnnBllBn.',
-  '.nBbbbbbnbBBbnBbbBn.',
-  '.nnnnnnnnnnnnnnnnnn.',
-  '..nBn..........nBn..',
-  '..nnn..........nnn..',
-];
-
-const BASE_MOUNTAIN_RUIN = [
-  '......nnnnnn......',
-  '....nnKKKKKKnn....',
-  '...nKIIIIKKKKKn...',
-  '..nKbbKKKKkk..nn..',
-  '.nbbbbKKkKK..nbBn.',
-  '.nbbbbKKKKn..nbbn.',
-  '.nnnnnnnnnnnnnnnn.',
-];
-
-const BASE_MOUNTAIN_BUILT = [
-  '......nnnnnnnn......',
-  '....nnIIIIIIIIkn....',
-  '...nIIzzzzzzIIKKn...',
-  '..nIIIIIIIIIIIKKKn..',
-  '.nKKKKKKKKKKKKKKKKn.',
-  '.nKKllKYYnnYYKllKKn.',
-  '.nKKbbKnnBBnnKbbKKn.',
-  '.nnnnnnnnnnnnnnnnnn.',
-];
-
-const BASE_DESERT_RUIN = [
-  '.....nnnnnnnnnn.....',
-  '...nn2222222222nn...',
-  '..n22KKKKKKK33222n..',
-  '.n22Kkkkkk2233..22n.',
-  '.n33KKKK222222..33n.',
-  '.nnnnnnnnnnnnnnnnnn.',
-];
-
-const BASE_DESERT_BUILT = [
-  '....nnnnnnnnnnnn....',
-  '...nKKKKKKKKKKKKn...',
-  '..nKiiiKKKKKK88iKn..',
-  '.nKKKK22222222KKKKn.',
-  '.nK22K8nnKKKKnn22Kn.',
-  '.nK33KnnKKKKKKn33Kn.',
-  '.nnnnnnnnnnnnnnnnnn.',
+const TENT_3 = [
+  '.....nnnnnnnnnnnn.....',
+  '...nnRRRRRRRRRRRRnn...',
+  '..nRRRrrrrYYrrrrRRRn..',
+  '.nRRRRrrrrrrrrrrrrRRn.',
+  '.nBBBBBBBBBBBBBBBBBBn.',
+  '.nBllYYBnnbbnnBYYllBn.',
+  '.nBbbbbBnbBBbnBbbbbBn.',
+  '.nKKbbKKnbbbbnKKbbKKn.',
+  '.nnnnnnnnnnnnnnnnnnnn.',
 ];
 
 const TRIBE_CAMP = [
@@ -171,54 +78,76 @@ const TRIBE_CAMP = [
   '..nnnnnnnnnnnnnnnn..',
 ];
 
-const CAPTIVE_CAGE = [
+const PLOT_EMPTY = [
+  '.nnnnnnnnnnnnnn.',
+  'nQQQQQQQQQQQQQQn',
+  'nQqQqQqQqQqQqQqn',
+  'nQQQQQQQQQQQQQQn',
+  'nQqQqQqQqQqQqQqn',
+  'nQQQQQQQQQQQQQQn',
+  '.nnnnnnnnnnnnnn.',
+];
+
+const PLOT_GROWING = [
+  '.nnnnnnnnnnnnnn.',
+  'nQQttQQttQQttQQn',
+  'nQqtTQQqtTQQqtTn',
+  'nQQQQQQQQQQQQQQn',
+  'nQttQQQttQQQttQn',
+  'nQQQQQQQQQQQQQQn',
+  '.nnnnnnnnnnnnnn.',
+];
+
+const PLOT_READY = [
+  '.nnnnnnnnnnnnnn.',
+  'nQyyTQyyTQyyTQQn',
+  'nQYYtQYYtQYYtQQn',
+  'nQQttQQttQQttQQn',
+  'nQyyTQyyTQyyTQQn',
+  'nQQQQQQQQQQQQQQn',
+  '.nnnnnnnnnnnnnn.',
+];
+
+const PEN_ANIMAL = [
+  '.nnnnnnnnnnnnnn.',
+  'nBllBllBllBllBln',
+  'nbcccbccccbcccbn',
+  'nBccccccccccccBn',
+  'nbcUUccccsUUccbn',
+  'nBllBllBllBllBln',
+  '.nnnnnnnnnnnnnn.',
+];
+
+const BLD_FOUNDATION = [
+  '..nnnnnnnnnnnn..',
+  '.nKKKKKKKKKKKKn.',
+  '.nKbbKKKKKKbbKn.',
+  '.nKb..kkkk..bKn.',
+  '.nKKKKKKKKKKKKn.',
+  '..nnnnnnnnnnnn..',
+];
+
+const BLD_FARM_BUILT = [
   '....nnnnnnnnnn....',
-  '...nBbbbbbbbbBn...',
-  '...nb..nIIn..bn...',
-  '...nb..ssss..bn...',
-  '...nbnnmmMMnnbn...',
-  '...nBnnBBBBnnBn...',
-  '...nnnnnnnnnnnn...',
-];
-
-const RAIN_CANOPY = [
-  '...nnnnnnnnnnnnnn...',
-  '..nBBBBBBBBBBBBBBn..',
-  '.nBllllllllllllllBn.',
-  '.nbbbbbbbbbbbbbbbbn.',
-  '.nBn............nBn.',
-  '.nBn............nBn.',
-  '.nnn............nnn.',
-];
-
-const LOOT_BAG = [
-  '......nnnn......',
-  '.....nyYYyn.....',
-  '....nnBBBBnn....',
-  '...nBllllllBn...',
-  '..nBllllllllBn..',
-  '..nBBbbbbbbBBn..',
-  '...nbbbbbbbbn...',
-  '....nnnnnnnn....',
+  '..nnRRRRRRRRRRnn..',
+  '.nRRRrrrrrrrrRRRn.',
+  '.nBBBBBBBBBBBBBBn.',
+  '.nBllYYBnnBYYllBn.',
+  '.nBbbbbBbbBbbbbBn.',
+  '.nnnnnnnnnnnnnnnn.',
 ];
 
 export function registerStructureTextures(scene: Phaser.Scene): void {
-  registerPixelTexture(scene, 'hearth_off', HEARTH_OFF, 2);
   registerPixelTexture(scene, 'hearth_lit_1', HEARTH_LIT_1, 2);
   registerPixelTexture(scene, 'hearth_lit_2', HEARTH_LIT_2, 2);
-  registerPixelTexture(scene, 'base_camp', BASE_CAMP, 2);
-  registerPixelTexture(scene, 'base_forest_house_0', BASE_HOUSE_RUIN, 2);
-  registerPixelTexture(scene, 'base_forest_house_1', BASE_HOUSE_BUILT, 2);
-  registerPixelTexture(scene, 'base_crashed_plane_0', BASE_PLANE_RUIN, 2);
-  registerPixelTexture(scene, 'base_crashed_plane_1', BASE_PLANE_BUILT, 2);
-  registerPixelTexture(scene, 'base_swamp_station_0', BASE_SWAMP_RUIN, 2);
-  registerPixelTexture(scene, 'base_swamp_station_1', BASE_SWAMP_BUILT, 2);
-  registerPixelTexture(scene, 'base_mountain_cabin_0', BASE_MOUNTAIN_RUIN, 2);
-  registerPixelTexture(scene, 'base_mountain_cabin_1', BASE_MOUNTAIN_BUILT, 2);
-  registerPixelTexture(scene, 'base_desert_bunker_0', BASE_DESERT_RUIN, 2);
-  registerPixelTexture(scene, 'base_desert_bunker_1', BASE_DESERT_BUILT, 2);
+  registerPixelTexture(scene, 'camp_tent_1', TENT_1, 2);
+  registerPixelTexture(scene, 'camp_tent_2', TENT_2, 2);
+  registerPixelTexture(scene, 'camp_tent_3', TENT_3, 2);
   registerPixelTexture(scene, 'tribe_camp', TRIBE_CAMP, 2);
-  registerPixelTexture(scene, 'captive_cage', CAPTIVE_CAGE, 2);
-  registerPixelTexture(scene, 'bld_rain_canopy', RAIN_CANOPY, 2);
-  registerPixelTexture(scene, 'loot_bag', LOOT_BAG, 2);
+  registerPixelTexture(scene, 'plot_empty', PLOT_EMPTY, 2);
+  registerPixelTexture(scene, 'plot_growing', PLOT_GROWING, 2);
+  registerPixelTexture(scene, 'plot_ready', PLOT_READY, 2);
+  registerPixelTexture(scene, 'pen_animal', PEN_ANIMAL, 2);
+  registerPixelTexture(scene, 'bld_foundation', BLD_FOUNDATION, 2);
+  registerPixelTexture(scene, 'bld_farm_built', BLD_FARM_BUILT, 2);
 }

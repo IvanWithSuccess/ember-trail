@@ -20,25 +20,6 @@ const TILE_GRASS = [
   'ggggggggggggdggg',
 ];
 
-const TILE_PINE_FLOOR = [
-  'dddddddddddddddd',
-  'ddgddddddddddgdd',
-  'ddddddddfddddddd',
-  'ddddgddddddddddd',
-  'dddddddddddddddd',
-  'ddgdddddfddddddd',
-  'dddddddddddddddd',
-  'dfddddddddgddddd',
-  'dddddddddddddddd',
-  'ddddddgddddddddd',
-  'ddddddddddddfddd',
-  'ddddfddddddddddd',
-  'ddddddddddgddddd',
-  'ddgddddddddddddd',
-  'ddddddddddddgddd',
-  'dddddddddddddddd',
-];
-
 const TILE_CLEARING = [
   'cccccccccccccccc',
   'ccCcccccccccccCc',
@@ -77,42 +58,61 @@ const TILE_PATH = [
   'cccccccccccccccc',
 ];
 
-const TILE_SWAMP_GRASS = [
-  'FFFFFFFFFFFFFFFF',
-  'FFFDFFFFFFFFFFFF',
-  'FFFFFFFFFDFFFFFF',
-  'FFFFFFFFFFFFFFFF',
-  'FFpFFFFFFFFpFFFF',
-  'FFFFFFFDFFFFFFFF',
-  'FFFFFFFFFFFFFFFF',
-  'FDFFFFFFFFFFFFDF',
-  'FFFFFFFFFFFFFFFF',
-  'FFFFFpFFFFFFFFFF',
-  'FFFFFFFFFDFFFFFF',
-  'FFFFFFFFFFFFFFFF',
-  'FFFDFFFFFFFFpFFF',
-  'FFFFFFFFFFFFFFFF',
-  'FFFFFFFDFFFFFFFF',
-  'FFFFFFFFFFFFFFFF',
+const TILE_SAND = [
+  '2222222222222222',
+  '2212222222322222',
+  '2222221222222222',
+  '2222222222221222',
+  '2322222222222222',
+  '2222122222232222',
+  '2222222222222222',
+  '2212222232222212',
+  '2222222222222222',
+  '2223222212222222',
+  '2222222222222322',
+  '2122222222222222',
+  '2222232222122222',
+  '2222222222222222',
+  '2232222212223222',
+  '2222222222222222',
 ];
 
-const TILE_SWAMP_MUD = [
-  'XXXXXXXXXXXXXXXX',
-  'XXxXXXXXXXXXXXXX',
-  'XXXXXXXXXxXXXXXX',
-  'XXXXXXXXXXXXXXXX',
-  'XXXQXXXXXXXXQXXX',
-  'XXXXXXxXXXXXXXXX',
-  'XXXXXXXXXXQXXXXX',
-  'XxXXXXXXXXXXXXXX',
-  'XXXXXXXXXXXXXXXX',
-  'XXXXXQXxXXXXXXXX',
-  'XXXXXXXXXXXXXXXX',
-  'XXxXXXXXXXXxXXXX',
-  'XXXXXXXXXXXXXXXX',
-  'XXXXXXXQXXXXXXXX',
-  'XXxXXXXXXXXxXXXX',
-  'XXXXXXXXXXXXXXXX',
+const TILE_QUARRY = [
+  'KKKKKKKKKKKKKKKK',
+  'KKKiKKKKKKKKkKKK',
+  'KKKKKKKKKKKKKKKK',
+  'KkKKKKKKiKKKKKKK',
+  'KKKKKKKKKKKKKKKK',
+  'KKKKKKkKKKKKKiKK',
+  'KKKKKKKKKKKKKKKK',
+  'KKiKKKKKKkKKKKKK',
+  'KKKKKKKKKKKKKKKK',
+  'KKKKkKKKKKKKKiKK',
+  'KKKKKKKKKKKKKKKK',
+  'KKKKKKKKiKKKKKKK',
+  'KKkKKKKKKKKKKKKK',
+  'KKKKKKKKKKkKKKKK',
+  'KKKKKiKKKKKKKKKK',
+  'KKKKKKKKKKKKKKKK',
+];
+
+const TILE_FARM_SOIL = [
+  'GGGGGGGGGGGGGGGG',
+  'GGgGGGGGGGGGGGGG',
+  'GGGGGGGGGgGGGGGG',
+  'GGGGGGGGGGGGGGGG',
+  'GGgGGGGGGGGGGgGG',
+  'GGGGGGGGGGGGGGGG',
+  'GGGGGGGgGGGGGGGG',
+  'GGGGGGGGGGGGGGGG',
+  'GGgGGGGGGGGGGGGG',
+  'GGGGGGGGgGGGGGGG',
+  'GGGGGGGGGGGGGGGG',
+  'GGGGgGGGGGGGGGGG',
+  'GGGGGGGGGGgGGGGG',
+  'GGGGGGGGGGGGGGGG',
+  'GGgGGGGGGGGGGgGG',
+  'GGGGGGGGGGGGGGGG',
 ];
 
 const TILE_WATER = [
@@ -172,313 +172,99 @@ const TILE_BRIDGE_BUILT = [
   'wwnnnnnnnnnnnnww',
 ];
 
-const TILE_ROCK_WALL = [
-  'nnnnnnnnnnnnnnnn',
-  'nKKKKKKnnIIIIKKn',
-  'nKIIIIKnnKKKKKKn',
-  'nKKkKKKnnKIIIIKn',
-  'nnnnnnnnnnKKKKKn',
-  'nKKiiKKnnnnnnnnn',
-  'nKiIIiKnnKKKKKKn',
-  'nKKKKKKnKIIIIKKn',
-  'nnnnnnnnnKKKKKKn',
-  'nKKKKKKnKKkkKKKn',
-  'nKIIIIKnKKKKKKKn',
-  'nKKKKKKnKKkkKKKn',
-  'nnnnnnnnnnnnnnnn',
-  'nQQQQQQQQQQQQQQn',
-  'nQqQQqQQqQQqQQqn',
-  'nnnnnnnnnnnnnnnn',
+const TREE_S = [
+  '......nnnn......',
+  '....nnTTTTnn....',
+  '...nTTttttTTn...',
+  '..nTtPPPPPPtTn..',
+  '..nTPppppppPTn..',
+  '...nppppppppn...',
+  '....nnbbbbnn....',
+  '.....nbBBbn.....',
+  '.....nbbbbn.....',
+  '......nnnn......',
 ];
 
-const TILE_SNOW = [
-  'IIIIIIIIIIIIIIII',
-  'IIzIIIIIIIIIIzII',
-  'IIIIIIIIiIIIIIII',
-  'IIIIIIIIIIIIIIII',
-  'IIIzIIIIIIIIIIII',
-  'IIIIIIIIIzIIIIII',
-  'IIiIIIIIIIIIIiII',
-  'IIIIIIIIIIIIIIII',
-  'IIIIIIIIzIIIIIII',
-  'IIIzIIIIIIIIIIII',
-  'IIIIIIIIIIIIzIII',
-  'IIIIIIIIIIIIIIII',
-  'IIIIIiIIIIIIIIII',
-  'IIIIIIIIIIIIzIII',
-  'IIzIIIIIIIIIIIII',
-  'IIIIIIIIIIIIIIII',
-];
-
-const TILE_ROCK_FLOOR = [
-  'KKKKKKKKKKKKKKKK',
-  'KKKiKKKKKKKKkKKK',
-  'KKKKKKKKKKKKKKKK',
-  'KkKKKKKKiKKKKKKK',
-  'KKKKKKKKKKKKKKKK',
-  'KKKKKKkKKKKKKiKK',
-  'KKKKKKKKKKKKKKKK',
-  'KKiKKKKKKkKKKKKK',
-  'KKKKKKKKKKKKKKKK',
-  'KKKKkKKKKKKKKiKK',
-  'KKKKKKKKKKKKKKKK',
-  'KKKKKKKKiKKKKKKK',
-  'KKkKKKKKKKKKKKKK',
-  'KKKKKKKKKKkKKKKK',
-  'KKKKKiKKKKKKKKKK',
-  'KKKKKKKKKKKKKKKK',
-];
-
-const TILE_SAND = [
-  '2222222222222222',
-  '2212222222322222',
-  '2222221222222222',
-  '2222222222221222',
-  '2322222222222222',
-  '2222122222232222',
-  '2222222222222222',
-  '2212222232222212',
-  '2222222222222222',
-  '2223222212222222',
-  '2222222222222322',
-  '2122222222222222',
-  '2222232222122222',
-  '2222222222222222',
-  '2232222212223222',
-  '2222222222222222',
-];
-
-const TILE_SCORCHED = [
-  '4444444444444444',
-  '44544444444n4444',
-  '44444n4444444544',
-  '4544444454444444',
-  '444444444444n444',
-  '444n445444444444',
-  '4444444445444454',
-  '454444n444444444',
-  '44444444444n4444',
-  '4454444544444444',
-  '4444444444445444',
-  '4n444544444444n4',
-  '444444444n444444',
-  '4445444444445444',
-  '44444n4454444444',
-  '4444444444444444',
-];
-
-const TILE_PASS_BLOCKED = [
-  'KKnnnnKKKKnnnnKK',
-  'KnbBBbnKKnKKKKnK',
-  'KnbllbnKKnKIIKnK',
-  'KKnnnnKKnnKKKKnK',
-  'KKKKKKKnbBBbnKKK',
-  'nnKKKKKnbbbbnKKK',
-  'KIKKKnKKnnnnnKKK',
-  'KKKKnKKnbBBbnKKK',
-  'KKKKnnKnblBbnKKK',
-  'KKnnnnKKnnnnKKKK',
-  'KnKKKKnKKKKnnKKK',
-  'KnKIIKnKKKnbbnKK',
-  'KKnnnnKKKKnbbnKK',
-  'KKKKKKKKKKnnnnKK',
-  'KKKKKKKKKKKKKKKK',
-  'KKKKKKKKKKKKKKKK',
-];
-
-const TILE_PASS_BUILT = [
-  'KKKKKKKKKKKKKKKK',
-  'KnnnnnnnnnnnnnnK',
-  'KnbllllllllllbnK',
-  'KnBBBBBBBBBBBBnK',
-  'KnbllllllllllbnK',
-  'KnBBBBBBBBBBBBnK',
-  'KnbllllllllllbnK',
-  'KnBBBBBBBBBBBBnK',
-  'KnbllllllllllbnK',
-  'KnBBBBBBBBBBBBnK',
-  'KnbllllllllllbnK',
-  'KnBBBBBBBBBBBBnK',
-  'KnbllllllllllbnK',
-  'KnBBBBBBBBBBBBnK',
-  'KnnnnnnnnnnnnnnK',
-  'KKKKKKKKKKKKKKKK',
-];
-
-const TILE_TUNNEL_COLLAPSED = [
-  'nnnnnnnnnnnnnnnn',
-  'nQQQnnnnnnnnQQQn',
-  'nQQnKKKKKKKnnQQn',
-  'nQnKKkKKKKkKKnQn',
-  'nQnKbbnKKnbBKnnQ',
-  'nQnKbbnKKnbBKnQn',
-  'nQnnKKkkkkKKnnQn',
-  'nQQnnnnnnnnnnQQn',
-  'nQQQ222QQQ222QQn',
-  'nQQnbbnQQnbbnQQn',
-  'nQQnnnnQQnnnnQQn',
-  'nQQQKKKKKKQQQQQn',
-  'nQQnKKkkKKnQQQQn',
-  'nQQQnnnnnnQQQQQn',
-  'nQQQQQQQQQQQQQQn',
-  'nnnnnnnnnnnnnnnn',
-];
-
-const TILE_TUNNEL_OPEN = [
-  'nnQQQQQQQQQQQQnn',
-  'nQnnnnnnnnnnnnQn',
-  'nQn2222222222nQn',
-  'nQn2122222212nQn',
-  'nQnbBBBBBBBBbnQn',
-  'nQn2222222222nQn',
-  'nQn2232222322nQn',
-  'nQnbBBBBBBBBbnQn',
-  'nQn2222222222nQn',
-  'nQn2122222212nQn',
-  'nQnbBBBBBBBBbnQn',
-  'nQn2222222222nQn',
-  'nQn2222222222nQn',
-  'nQn2232222322nQn',
-  'nQnnnnnnnnnnnnQn',
-  'nnQQQQQQQQQQQQnn',
-];
-
-const NODE_TREE = [
-  '.......nnnnnn.......',
-  '.....nnTTTTTTnn.....',
-  '....nTTTTTTTTTTn....',
-  '...nTTTTttttTTTTn...',
-  '..nTTTttttttttTTTn..',
-  '..nTTtttPPPPtttTTn..',
-  '.nTTttPPPPPPPPttTTn.',
-  '.ntttPPPPPPPPPPtttn.',
-  '.nttPPPPPPPPPPPPttn.',
-  '..nPPPPPPPPPPPPPPn..',
-  '..nPPppppppppppPPn..',
-  '...nppppppppppppn...',
-  '.nnTTTTttttttTTTTnn.',
-  'nTTTttttPPPPttttTTTn',
-  'nTTtttPPPPPPPPtttTTn',
-  'ntttPPPPPPPPPPPPtttn',
-  '.nPPPPPPPPPPPPPPPPn.',
-  '.nPPppppppppppppPPn.',
-  '..nnppppppppppppnn..',
-  '....nnnnbbbbnnnn....',
-  '.......nbBBbn.......',
-  '.......nbBBbn.......',
-  '.......nbBBbn.......',
-  '.......nqbbqn.......',
-  '........nnnn........',
-];
-
-const NODE_TWIGS = [
-  '................',
-  '....nnn.........',
-  '...nllBn..nnn...',
-  '..nBBbbbnnBlBn..',
-  '..nllBBBBbBBbn..',
-  '...nnBllllBbbn..',
-  '....nbbbbbbnn...',
-  '.....nnnnnn.....',
-];
-
-const NODE_BERRY_BUSH = [
-  '.....nnnnnnnn.....',
-  '...nnTTTTTTTTnn...',
-  '..nTTttttttttTTn..',
-  '.nTTttRttttRttTTn.',
-  '.ntttRrPttPRrtttn.',
-  '.nttPPPPttPPPPttn.',
-  '..nPPRtPPPPtRPPn..',
-  '..nPPrPPPPPPPrPn..',
-  '...nppppppppppn...',
-  '....nnnnnnnnnn....',
-];
-
-const NODE_STONE = [
+const TREE_M = [
   '......nnnnnn......',
-  '....nnIIIIKKnn....',
-  '...nIIIIIKKKKKn...',
-  '..nIIIKKKKKKKKKn..',
-  '..nIIKKKKkkKKKKn..',
-  '..nKKKKKkkkkKKKn..',
-  '...nKKKKKKKKKKn...',
-  '....nKKKKKKKKn....',
-  '.....nnnnnnnn.....',
+  '....nnTTTTTTnn....',
+  '..nnTTttttttTTnn..',
+  '.nTTttPPPPPPttTTn.',
+  '.nTtPPPPppppPPtTn.',
+  '.nTPppppppppppPTn.',
+  '..nnppppppppppnn..',
+  '....nnbbbbbbnn....',
+  '.....nbBBBBbn.....',
+  '.....nbbbbbbn.....',
+  '.....nbBBBBbn.....',
+  '......nnnnnn......',
 ];
 
-const NODE_SCRAP = [
-  '....nnnnnnnn......',
-  '..nnIIMMMMKKnn....',
-  '.nIIMMMMMMkkkkKn..',
-  '.nMMmiiiMMMMKKKn..',
-  '..nKKkkkkiiKKKnn..',
-  '...nnnnnnnnnnn....',
+const TREE_L = [
+  '......nnnnnnnn......',
+  '....nnTTTTTTTTnn....',
+  '..nnTTttttttttTTnn..',
+  '.nTTttPPPPPPPPttTTn.',
+  'nTTtPPPPppppPPPPtTTn',
+  'nTtPPPppppppppPPPtTn',
+  'nTPppppppppppppppPTn',
+  '.nnppppppppppppppnn.',
+  '...nnnnbbbbbbnnnn...',
+  '......nbBBBBbn......',
+  '......nbbBBbbn......',
+  '......nbBBBBbn......',
+  '.....nbbBBBBbbn.....',
+  '......nnnnnnnn......',
 ];
 
-const NODE_HERB = [
-  '....nn....nn....',
-  '...nHHn..nHHn...',
-  '..nHhhHnnHhhHn..',
-  '...nhhhHHhhhn...',
-  '..nnHHhhhhHHnn..',
-  '.nHHhhPPPPpHHHn.',
-  '..nppPPPPPPppn..',
+const ROCK_S = [
+  '.....nnnnnn.....',
+  '...nnIIIIKKnn...',
+  '..nIIIKKKKKKKn..',
+  '..nIKKKkkkkKKn..',
+  '...nKKKKKKKKn...',
+  '....nnnnnnnn....',
+];
+
+const ROCK_M = [
+  '....nnnnnnnn....',
+  '..nnIIIIKKKKnn..',
+  '.nIIIIIKKKKKKKn.',
+  '.nIIKKKKkkkkKKn.',
+  '.nKKKKkkkkkkKKn.',
+  '..nKKKKKKKKKKn..',
   '...nnnnnnnnnn...',
 ];
 
-const NODE_IRON_VEIN = [
-  '......nnnnnn......',
-  '....nnKKKKKKnn....',
-  '...nKK66KK77KKn...',
-  '..nKK666KK677KKn..',
-  '..nKKk77KKiKKkKn..',
-  '..nKkkKK66KKKKKn..',
-  '...nKKK67KKkKKn...',
-  '....nKKKKKKKKn....',
-  '.....nnnnnnnn.....',
-];
-
-const NODE_RELIC_RUIN = [
-  '.....nnnnnnnn.....',
-  '....n11222211n....',
-  '...n12n8899n21n...',
-  '...n22n9998n22n...',
-  '..n222nnnnnn222n..',
-  '..n232211112232n..',
-  '...n3322222233n...',
-  '....nnnnnnnnnn....',
+const ROCK_L = [
+  '.....nnnnnnnnnn.....',
+  '...nnIIIIIIKKKKnn...',
+  '..nIIIIIIIKKKKKKKn..',
+  '.nIIIKKKKKkkkkKKKKn.',
+  '.nIIKKKKkkkkkkkkKKn.',
+  '.nKKKKKkkkkkkkkkKKn.',
+  '..nKKKKKKKKKKKKKKn..',
+  '...nnnnnnnnnnnnnn...',
 ];
 
 export const TERRAIN_MATRICES: Record<string, readonly string[]> = {
   grass: TILE_GRASS,
-  pine_floor: TILE_PINE_FLOOR,
   clearing: TILE_CLEARING,
   path: TILE_PATH,
-  swamp_grass: TILE_SWAMP_GRASS,
-  swamp_mud: TILE_SWAMP_MUD,
-  snow: TILE_SNOW,
-  rock_floor: TILE_ROCK_FLOOR,
   sand: TILE_SAND,
-  scorched: TILE_SCORCHED,
+  quarry_floor: TILE_QUARRY,
+  farm_soil: TILE_FARM_SOIL,
   water: TILE_WATER,
   bridge_broken: TILE_BRIDGE_BROKEN,
   bridge_built: TILE_BRIDGE_BUILT,
-  pass_blocked: TILE_PASS_BLOCKED,
-  pass_built: TILE_PASS_BUILT,
-  tunnel_collapsed: TILE_TUNNEL_COLLAPSED,
-  tunnel_open: TILE_TUNNEL_OPEN,
-  rock_wall: TILE_ROCK_WALL,
 };
 
 export function registerTerrainTextures(scene: Phaser.Scene): void {
   registerShadowTexture(scene);
-  registerPixelTexture(scene, 'node_twigs', NODE_TWIGS, 2);
-  registerPixelTexture(scene, 'node_tree', NODE_TREE, 2);
-  registerPixelTexture(scene, 'node_berry_bush', NODE_BERRY_BUSH, 2);
-  registerPixelTexture(scene, 'node_stone', NODE_STONE, 2);
-  registerPixelTexture(scene, 'node_scrap', NODE_SCRAP, 2);
-  registerPixelTexture(scene, 'node_herb_patch', NODE_HERB, 2);
-  registerPixelTexture(scene, 'node_iron_vein', NODE_IRON_VEIN, 2);
-  registerPixelTexture(scene, 'node_relic_ruin', NODE_RELIC_RUIN, 2);
+  registerPixelTexture(scene, 'obs_tree_s', TREE_S, 2);
+  registerPixelTexture(scene, 'obs_tree_m', TREE_M, 2);
+  registerPixelTexture(scene, 'obs_tree_l', TREE_L, 2);
+  registerPixelTexture(scene, 'obs_rock_s', ROCK_S, 2);
+  registerPixelTexture(scene, 'obs_rock_m', ROCK_M, 2);
+  registerPixelTexture(scene, 'obs_rock_l', ROCK_L, 2);
 }

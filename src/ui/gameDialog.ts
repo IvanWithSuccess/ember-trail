@@ -1,4 +1,4 @@
-import { getActiveBasesCount } from '../core/sim/engine.ts';
+import { CAMP_LEVEL_NAMES } from '../core/data/islandConfig.ts';
 import { RunState } from '../core/types.ts';
 
 export class GameDialog {
@@ -19,10 +19,6 @@ export class GameDialog {
     this.bodyEl = bodyEl;
     this.actionsEl = actionsEl;
     this.bindEvents();
-  }
-
-  public isOpen(): boolean {
-    return this.dialog.open;
   }
 
   private bindEvents(): void {
@@ -93,9 +89,9 @@ export class GameDialog {
 
   public showResetConfirm(onConfirm: () => void): void {
     const p = document.createElement('p');
-    p.textContent = 'Текущая экспедиция будет сброшена. Начать новый мир?';
+    p.textContent = 'Текущий остров будет сброшен. Начать заново?';
     this.openModal(
-      'Сбросить забег?',
+      'Начать новый остров?',
       [p],
       [
         { label: 'Отмена', value: 'cancel', autofocus: true },
@@ -110,55 +106,21 @@ export class GameDialog {
 
   public showGameOver(state: RunState, onRestart: () => void): void {
     const p = document.createElement('p');
-    p.textContent = state.deathReason ?? 'Экспедиция пала в диких землях.';
+    p.textContent = state.deathReason ?? 'Герой погиб без сердечек в диких джунглях.';
 
     const grid = document.createElement('div');
     grid.className = 'dialog-stats';
     grid.append(
-      this.statCard('Прожито дней', String(state.dayCount)),
-      this.statCard('Активных баз', `${getActiveBasesCount(state)}/${state.bases.length}`),
-      this.statCard('Учёных спасено', `${state.scientists.filter((s) => s.rescued).length}/${state.scientists.length}`),
-      this.statCard('Заказов выполнено', String(state.stats.ordersCompleted)),
+      this.statCard('Дней прожито', String(state.dayCount)),
+      this.statCard('Расчищено', String(state.stats.obstaclesCleared)),
+      this.statCard('Побеждено зверей', String(state.stats.beastsDefeated)),
+      this.statCard('Лагерь', CAMP_LEVEL_NAMES[state.camp.campLevel]),
     );
 
     this.openModal(
-      'Экспедиция погибла',
+      'Вы погибли',
       [p, grid],
-      [{ label: 'Новая экспедиция', value: 'restart', primary: true, autofocus: true }],
-      'none',
-      () => onRestart(),
-    );
-  }
-
-  public showScorchedEarth(state: RunState, onRestart: () => void): void {
-    const p = document.createElement('p');
-    p.textContent =
-      state.deathReason ??
-      'Экспансия выжгла ресурсы ореолов, племена ожесточились, а община распалась под давлением орд.';
-
-    const grid = document.createElement('div');
-    grid.className = 'dialog-stats';
-    grid.append(
-      this.statCard('Дней продержались', String(state.dayCount)),
-      this.statCard('Пик баз', `${state.collapse.peakBases}/${state.bases.length}`),
-      this.statCard('Пик людей', String(state.collapse.peakWorkers)),
-      this.statCard('Давление мира', `${Math.round(state.collapse.pressure)}%`),
-      this.statCard('Выработано жил', String(state.collapse.depletedNodesCount)),
-      this.statCard('Расколов', String(state.collapse.schismsCount)),
-    );
-
-    const details = document.createElement('details');
-    details.className = 'chronicle-details';
-    const summary = document.createElement('summary');
-    summary.textContent = 'Хроника расцвета и упадка';
-    const note = document.createElement('p');
-    note.textContent = `Побеждено угроз: ${state.stats.creaturesDefeated}. Пережито волн орд: ${state.collapse.raidsSurvived}. Когда последний очаг погас, среди выжженных полей остался лишь Главный герой.`;
-    details.append(summary, note);
-
-    this.openModal(
-      'Финал: Выжженная земля',
-      [p, grid, details],
-      [{ label: 'Начать новую эпоху', value: 'restart', primary: true, autofocus: true }],
+      [{ label: 'Начать заново', value: 'restart', primary: true, autofocus: true }],
       'none',
       () => onRestart(),
     );
@@ -167,23 +129,23 @@ export class GameDialog {
   public showVictory(state: RunState, onRestart: () => void, onContinueEndless: () => void): void {
     const p = document.createElement('p');
     p.textContent =
-      'Все 4 ореола соединены дорогами и караванами, а учёные выкуплены и спасены! Можете завершить триумфом или остаться посмотреть поздний крах цивилизации.';
+      'Вы расчистили джунгли, восстановили мост, развили Племя и отстроили процветающую ферму с поселением!';
 
     const grid = document.createElement('div');
     grid.className = 'dialog-stats';
     grid.append(
-      this.statCard('Дней в пути', String(state.dayCount)),
-      this.statCard('Захвачено баз', String(state.stats.basesCaptured)),
-      this.statCard('Заказов выполнено', String(state.stats.ordersCompleted)),
-      this.statCard('Давление мира', `${Math.round(state.collapse.pressure)}%`),
+      this.statCard('Дней на острове', String(state.dayCount)),
+      this.statCard('Расчищено', String(state.stats.obstaclesCleared)),
+      this.statCard('Собрано урожая', String(state.stats.harvests)),
+      this.statCard('Произведено изделий', String(state.stats.goodsCrafted)),
     );
 
     this.openModal(
-      'Сеть убежищ построена!',
+      'Процветающий остров!',
       [p, grid],
       [
-        { label: 'Продолжить до коллапса', value: 'endless', primary: true, autofocus: true },
-        { label: 'Начать новый мир', value: 'restart' },
+        { label: 'Играть дальше', value: 'endless', primary: true, autofocus: true },
+        { label: 'Новый остров', value: 'restart' },
       ],
       'none',
       (val) => {

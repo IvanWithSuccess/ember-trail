@@ -8,26 +8,22 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-  <title>Тихий Перевал — Выживание в лесу</title>
+  <title>Тихий Перевал — Tiny Island</title>
 </head>
 <body>
   <div id="app" class="game-viewport">
     <main class="world-stage" aria-label="Игровой мир">
       <div id="game-canvas-host" class="canvas-host"></div>
-      <div id="edge-alerts" class="edge-alerts" aria-live="polite"></div>
     </main>
 
-    <header class="floating-top-hud" aria-label="Ресурсы и цели уровня">
-      <div class="top-row" id="resource-bar"></div>
+    <header class="floating-top-hud" aria-label="Сердечки, ресурсы и цель">
+      <div class="top-col" id="resource-bar"></div>
       <div class="objective-row" id="objective-bar"></div>
-      <div id="alert-banner" class="alert-banner" role="region" aria-label="Боевые тревоги" aria-live="polite" hidden></div>
-      <div id="tutorial-card" class="tutorial-card" hidden></div>
       <div id="banner-toast" class="banner-toast" role="status" aria-live="polite" hidden></div>
     </header>
 
     <aside class="floating-bottom-dock" aria-label="Панель действий">
       <div id="drawer-panel" class="wood-drawer" hidden></div>
-      <div id="hero-status-strip" class="status-strip"></div>
       <nav class="chunky-dock" id="action-bar" aria-label="Игровые кнопки"></nav>
     </aside>
   </div>

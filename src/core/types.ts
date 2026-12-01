@@ -1,305 +1,166 @@
 export type ResourceKind =
   | 'wood'
-  | 'food'
-  | 'materials'
+  | 'stone'
   | 'pelts'
-  | 'fangs'
-  | 'herbs'
-  | 'iron'
-  | 'relics';
+  | 'meat'
+  | 'crops'
+  | 'feed'
+  | 'goods';
 
 export type ResourceMap = Record<ResourceKind, number>;
 
-export type BiomeKind = 'forest' | 'swamp' | 'mountains' | 'desert';
-
 export type TileKind =
   | 'grass'
-  | 'pine_floor'
   | 'clearing'
   | 'path'
-  | 'swamp_mud'
-  | 'swamp_grass'
-  | 'snow'
-  | 'rock_floor'
   | 'sand'
-  | 'scorched'
+  | 'quarry_floor'
+  | 'farm_soil'
   | 'water'
-  | 'rock_wall'
   | 'bridge_broken'
-  | 'bridge_built'
-  | 'pass_blocked'
-  | 'pass_built'
-  | 'tunnel_collapsed'
-  | 'tunnel_open';
+  | 'bridge_built';
 
-export type ResourceNodeKind =
-  | 'twigs'
-  | 'tree'
-  | 'berry_bush'
-  | 'stone'
-  | 'scrap'
-  | 'herb_patch'
-  | 'iron_vein'
-  | 'relic_ruin';
+export type ObstacleKind =
+  | 'tree_s'
+  | 'tree_m'
+  | 'tree_l'
+  | 'rock_s'
+  | 'rock_m'
+  | 'rock_l';
 
-export type BaseKind =
-  | 'camp'
-  | 'forest_house'
-  | 'crashed_plane'
-  | 'swamp_station'
-  | 'mountain_cabin'
-  | 'desert_bunker';
+export type ToolTier = 1 | 2 | 3;
 
-export type OrderKind = 'wood' | 'food' | 'materials' | 'herbs' | 'iron' | 'hunt';
+export type BeastKind = 'fox' | 'wolf' | 'bear';
 
-export type CrossingKind = 'bridge' | 'pass' | 'tunnel';
+export type CropKind = 'potato' | 'wheat' | 'corn';
 
-export type GearKind = 'torch' | 'spear' | 'cloak' | 'swamp_boots' | 'heavy_pack';
+export type LivestockKind = 'chicken' | 'pig' | 'cow';
 
-export type CreatureKind =
-  | 'fox'
-  | 'lone_wolf'
-  | 'boar'
-  | 'bear'
-  | 'scorpion'
-  | 'zombie'
-  | 'raider'
-  | 'marauder';
+export type FarmBuildingKind = 'barn' | 'bakery' | 'butchery';
 
-export type WeatherKind = 'clear' | 'rain' | 'fog' | 'blizzard' | 'sandstorm';
-
-export type GamePhase = 'PLAYING' | 'VICTORY' | 'SCORCHED_EARTH' | 'GAME_OVER';
-
-export type TutorialStep =
-  | 'gather_twigs'
-  | 'light_fire'
-  | 'rescue_scientist'
-  | 'create_order'
-  | 'repair_bridge'
-  | 'done';
+export type GamePhase = 'PLAYING' | 'VICTORY' | 'GAME_OVER';
 
 export interface GridPoint {
   x: number;
   y: number;
 }
 
-export interface HeroGear {
-  spear: boolean;
-  torch: boolean;
-  cloak: boolean;
-  swamp_boots: boolean;
-  heavy_pack: boolean;
+export interface ObstacleState {
+  id: string;
+  kind: ObstacleKind;
+  x: number;
+  y: number;
+  cleared: boolean;
+  regrowDaysLeft: number; // > 0 for cleared trees that regrow
 }
 
 export interface HeroState {
   x: number;
   y: number;
-  hp: number;
-  maxHp: number;
-  warmth: number;
-  maxWarmth: number;
-  hunger: number;
-  maxHunger: number;
+  hearts: number;
+  maxHearts: number;
+  axeTier: ToolTier;
+  shovelTier: ToolTier;
+  weaponTier: ToolTier;
+  packLevel: ToolTier;
+  backpack: ResourceMap;
+  backpackCap: number;
   speed: number;
   path: GridPoint[];
-  targetNodeId: string | null;
-  targetTouristId: string | null;
-  targetPredatorId: string | null;
-  targetLootId: string | null;
-  attackCooldown: number;
-  gatherProgress: number;
-  gatherTotal: number;
-  gear: HeroGear;
-  backpack: ResourceMap;
-  backpackCapacity: number;
-  hurtFlash: number;
-}
-
-export interface WorkOrder {
-  id: string;
-  kind: OrderKind;
-  targetAmount: number;
-  completedAmount: number;
-}
-
-export interface BaseState {
-  id: string;
-  kind: BaseKind;
-  name: string;
-  biome: BiomeKind;
-  x: number;
-  y: number;
-  level: 0 | 1 | 2 | 3; // 0 = ruined/uncaptured
-  hearthLit: boolean;
-  hearthFuel: number;
-  maxHearthFuel: number;
-  lightRadius: number;
-  storage: ResourceMap;
-  orders: WorkOrder[];
-  guardCount: number;
-  hasCanopy: boolean;
-  hp: number;
-  maxHp: number;
-}
-
-export interface CrossingState {
-  id: string;
-  kind: CrossingKind;
-  name: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  repaired: boolean;
-  cost: Partial<ResourceMap>;
-  delivered: Partial<ResourceMap>;
-}
-
-export interface WorkerState {
-  id: string;
-  name: string;
-  x: number;
-  y: number;
-  hp: number;
-  maxHp: number;
-  warmth: number;
-  hunger: number;
-  baseId: string;
-  isGuard: boolean;
-  isGuide: boolean;
-  homeBiome?: BiomeKind;
-  courierRouteId?: string | null;
-  assignedNodeId: string | null;
-  assignedPredatorId: string | null;
-  carrying: { kind: ResourceKind; amount: number } | null;
-  path: GridPoint[];
+  targetObstacleId: string | null;
+  targetBeastId: string | null;
+  targetPlotId: string | null;
+  pendingSleep: boolean;
   workTimer: number;
   workTotal: number;
   attackCooldown: number;
-  fleeing: boolean;
+  hurtFlash: number;
 }
 
-export interface CourierRoute {
-  id: string;
-  fromBaseId: string;
-  toTargetId: string; // base id or crossing id
-  targetType: 'base' | 'crossing';
-  resource: ResourceKind;
-  workerId: string | null;
-  phase: 'to_source' | 'to_dest';
+export interface CampState {
+  x: number;
+  y: number;
+  tentX: number;
+  tentY: number;
+  campfireLevel: 1 | 2 | 3 | 4;
+  campLevel: 1 | 2 | 3;
+  safeRadius: number;
+  storage: ResourceMap;
 }
 
 export interface TribeState {
-  id: string;
-  name: string;
-  biome: BiomeKind;
   x: number;
   y: number;
-  reputation: number; // 0..100 (<25 hostile, >=60 friendly)
-  captiveScientistId: string | null;
-  captiveRansomed: boolean;
-  captiveCost: Partial<ResourceMap>;
-  guideCost: Partial<ResourceMap>;
-  guidesHired: number;
-  maxGuides: number;
-  raidCooldownSec: number;
+  level: 1 | 2 | 3;
+  xp: number;
+  nextLevelXp: number;
+  discovered: boolean;
 }
 
-export interface GameAlert {
-  id: string;
-  kind: 'base_attack' | 'courier_attack' | 'tribe_raid' | 'horde' | 'schism' | 'depleted';
-  severity: 'warn' | 'crit';
-  message: string;
+export interface BridgeState {
   x: number;
   y: number;
-  createdAtSec: number;
+  repaired: boolean;
+  cost: Partial<ResourceMap>;
 }
 
-export interface CollapseState {
-  pressure: number; // 0..100+
-  cohesion: number; // 0..100
-  nextHordeSec: number;
-  depletedNodesCount: number;
-  peakWorkers: number;
-  peakBases: number;
-  schismsCount: number;
-  raidsSurvived: number;
-  terrainDirty: boolean;
-}
-
-export interface LostScientistState {
+export interface BeastState {
   id: string;
-  name: string;
-  biome: BiomeKind;
-  x: number;
-  y: number;
-  captiveOfTribeId?: string | null;
-  rescued: boolean;
-  followingHero: boolean;
-  path: GridPoint[];
-}
-
-export interface CreatureState {
-  id: string;
-  kind: CreatureKind;
+  kind: BeastKind;
   x: number;
   y: number;
   homeX: number;
   homeY: number;
-  hp: number;
-  maxHp: number;
+  hearts: number;
+  maxHearts: number;
+  damagedOnDay: number | null;
   attackCooldown: number;
-  state: 'patrol' | 'stalk' | 'chase_hero' | 'raid_base' | 'flee';
-  fleeTimer: number;
+  state: 'patrol' | 'chase' | 'flee';
   path: GridPoint[];
   hurtFlash: number;
 }
 
-export interface LootDropState {
+export interface FarmPlotState {
   id: string;
   x: number;
   y: number;
-  items: Partial<ResourceMap>;
-  label: string;
+  crop: CropKind | null;
+  watered: boolean;
+  growthSec: number;
+  growthTotalSec: number;
+  ready: boolean;
 }
 
-export interface ResourceNodeState {
-  id: string;
-  kind: ResourceNodeKind;
-  biome: BiomeKind;
+export interface LivestockPenState {
+  kind: LivestockKind;
   x: number;
   y: number;
-  amount: number;
-  maxAmount: number;
+  owned: number;
+  maxOwned: number;
+  fed: boolean;
+  prodTimerSec: number;
+  prodReady: number;
 }
 
-export interface WeatherState {
-  current: WeatherKind;
-  cuePending: WeatherKind | null;
-  cueTimerSec: number;
-  activeTimerSec: number;
-  cooldownSec: number;
+export interface FarmBuildingState {
+  kind: FarmBuildingKind;
+  x: number;
+  y: number;
+  level: 0 | 1 | 2;
 }
 
 export interface SimulationEvent {
   type:
-    | 'fire_lit'
-    | 'fire_out'
-    | 'scientist_rescued'
-    | 'base_captured'
-    | 'base_upgraded'
-    | 'crossing_repaired'
-    | 'order_complete'
-    | 'weather_cue'
-    | 'weather_start'
-    | 'creature_killed'
-    | 'loot_picked'
-    | 'hero_hurt'
-    | 'hero_respawn'
-    | 'gear_crafted'
-    | 'resource_gained'
-    | 'tribe_trade'
-    | 'alert'
+    | 'chop'
+    | 'mine'
+    | 'combat'
+    | 'kill'
+    | 'sleep'
+    | 'upgrade'
+    | 'trade'
+    | 'bridge'
+    | 'farm'
+    | 'hurt'
     | 'victory'
     | 'game_over'
     | 'toast';
@@ -312,79 +173,57 @@ export interface RunState {
   version: number;
   seed: number;
   phase: GamePhase;
-  endlessAfterVictory: boolean;
+  endlessMode: boolean;
   deathReason: string | null;
-  tutorialStep: TutorialStep;
-  peaceTimerSec: number;
   elapsedSec: number;
-  dayTimeSec: number;
-  dayDurationSec: number;
   dayCount: number;
+  beastRespawnTimerSec: number;
 
   mapWidth: number;
   mapHeight: number;
   tiles: TileKind[];
-  biomes: BiomeKind[];
   explored: number[];
 
-  selectedBaseId: string;
-  selectedTribeId: string;
   hero: HeroState;
-  bases: BaseState[];
-  crossings: CrossingState[];
-  tribes: TribeState[];
-  couriers: CourierRoute[];
-  alerts: GameAlert[];
-  collapse: CollapseState;
-  workers: WorkerState[];
-  scientists: LostScientistState[];
-  creatures: CreatureState[];
-  lootDrops: LootDropState[];
-  nodes: ResourceNodeState[];
-  weather: WeatherState;
+  camp: CampState;
+  tribe: TribeState;
+  bridge: BridgeState;
+  obstacles: ObstacleState[];
+  beasts: BeastState[];
+  farmPlots: FarmPlotState[];
+  pens: LivestockPenState[];
+  farmBuildings: FarmBuildingState[];
+  seeds: Record<CropKind, number>;
 
   pendingEvents: SimulationEvent[];
   stats: {
-    creaturesDefeated: number;
-    ordersCompleted: number;
-    basesCaptured: number;
-    heroFalls: number;
+    obstaclesCleared: number;
+    beastsDefeated: number;
+    tradesDone: number;
+    harvests: number;
+    goodsCrafted: number;
   };
 }
 
 export type PlayerCommand =
   | { type: 'MOVE_HERO'; x: number; y: number }
-  | { type: 'HERO_GATHER'; nodeId: string }
-  | { type: 'HERO_RESCUE'; scientistId: string }
-  | { type: 'HERO_ATTACK'; creatureId: string }
-  | { type: 'HERO_LOOT'; lootId: string }
-  | { type: 'RECALL_HERO' }
-  | { type: 'SELECT_BASE'; baseId: string }
-  | { type: 'SELECT_TRIBE'; tribeId: string }
-  | { type: 'FEED_BASE_HEARTH'; baseId: string }
-  | { type: 'BUILD_BASE_CANOPY'; baseId: string }
-  | { type: 'CAPTURE_OR_UPGRADE_BASE'; baseId: string }
-  | { type: 'REPAIR_CROSSING'; crossingId: string }
-  | { type: 'ADD_BASE_ORDER'; baseId: string; kind: OrderKind; amount: number }
-  | { type: 'REMOVE_BASE_ORDER'; baseId: string; orderId: string }
-  | { type: 'SHIFT_BASE_GUARDS'; baseId: string; delta: 1 | -1 }
-  | { type: 'TRANSFER_WORKER'; workerId: string; toBaseId: string }
-  | {
-      type: 'ADD_COURIER_ROUTE';
-      fromBaseId: string;
-      toTargetId: string;
-      targetType: 'base' | 'crossing';
-      resource: ResourceKind;
-    }
-  | { type: 'REMOVE_COURIER_ROUTE'; routeId: string }
-  | { type: 'TRADE_TRIBE'; tribeId: string; give: ResourceKind; giveAmount: number; get: ResourceKind; getAmount: number }
-  | { type: 'RANSOM_CAPTIVE'; tribeId: string }
-  | { type: 'HIRE_TRIBE_GUIDE'; tribeId: string }
-  | { type: 'DISMISS_ALERT'; alertId: string }
-  | { type: 'DEPOSIT_BACKPACK'; baseId: string }
-  | { type: 'WITHDRAW_TO_BACKPACK'; baseId: string; kind: ResourceKind; amount: number }
-  | { type: 'EAT_RATION' }
-  | { type: 'CRAFT_GEAR'; gear: GearKind }
-  | { type: 'CONTINUE_ENDLESS' }
-  | { type: 'UI_OPEN_BASE' }
-  | { type: 'SKIP_TUTORIAL' };
+  | { type: 'CLEAR_OBSTACLE'; obstacleId: string }
+  | { type: 'ATTACK_BEAST'; beastId: string }
+  | { type: 'SLEEP_IN_TENT' }
+  | { type: 'DEPOSIT_BACKPACK' }
+  | { type: 'UPGRADE_CAMPFIRE' }
+  | { type: 'UPGRADE_CAMP' }
+  | { type: 'REPAIR_BRIDGE' }
+  | { type: 'BUY_UPGRADE'; target: 'axe' | 'shovel' | 'weapon' | 'pack' | 'hearts' }
+  | { type: 'TRADE_GOODS'; kind: 'wood_to_stone' | 'stone_to_wood' | 'pelts_to_goods' }
+  | { type: 'BUY_SEED'; crop: CropKind }
+  | { type: 'BUY_ANIMAL'; animal: LivestockKind }
+  | { type: 'FARM_INTERACT_PLOT'; plotId: string; crop?: CropKind }
+  | { type: 'PLANT_PLOT'; plotId: string; crop: CropKind }
+  | { type: 'WATER_PLOT'; plotId: string }
+  | { type: 'HARVEST_PLOT'; plotId: string }
+  | { type: 'FEED_PEN'; animal: LivestockKind }
+  | { type: 'COLLECT_PEN'; animal: LivestockKind }
+  | { type: 'BUILD_FARM_BUILDING'; kind: FarmBuildingKind }
+  | { type: 'PRODUCE_GOODS'; kind: 'bread' | 'smoked_meat' }
+  | { type: 'CONTINUE_ENDLESS' };

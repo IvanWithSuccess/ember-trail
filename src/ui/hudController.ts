@@ -1,18 +1,12 @@
-import Phaser from 'phaser';
-import { getTutorialPrompt } from '../core/sim/tutorialSystem.ts';
 import { PlayerCommand, RunState } from '../core/types.ts';
 import { soundEngine } from '../platform/audio.ts';
-import { AlertBanner } from './alertBanner.ts';
-import { EdgeAlerts } from './edgeAlerts.ts';
 import { GameDialog } from './gameDialog.ts';
 import { ThumbDeck } from './thumbDeck.ts';
 import { TopBar } from './topBar.ts';
-import { TutorialCard } from './tutorialCard.ts';
 
 export interface HudCallbacks {
   onCommand: (cmd: PlayerCommand) => void;
   onCenterHero: () => void;
-  onCenterBase: (baseId?: string) => void;
   onPanToWorld: (wx: number, wy: number) => void;
   onRestartRun: () => void;
   onWorldPopup?: (wx: number, wy: number, text: string) => void;
@@ -21,9 +15,6 @@ export interface HudCallbacks {
 export class HudController {
   private readonly topBar: TopBar;
   private readonly thumbDeck: ThumbDeck;
-  private readonly edgeAlerts: EdgeAlerts;
-  private readonly alertBanner: AlertBanner;
-  private readonly tutorialCard: TutorialCard;
   private readonly dialog: GameDialog;
   private readonly toastEl: HTMLElement;
   private readonly cb: HudCallbacks;
@@ -40,27 +31,19 @@ export class HudController {
       {
         onToggleMute: () => soundEngine.toggleMute(),
         onRequestReset: () => this.dialog.showResetConfirm(cb.onRestartRun),
-        onCenterBase: () => cb.onCenterBase(),
+        onCenterHero: cb.onCenterHero,
       },
     );
 
     this.thumbDeck = new ThumbDeck(
-      document.getElementById('hero-status-strip')!,
       document.getElementById('drawer-panel')!,
       document.getElementById('action-bar')!,
       {
         onCommand: cb.onCommand,
-        onCenterHero: cb.onCenterHero,
-        onPanToBase: (baseId) => cb.onCenterBase(baseId),
-        onPanToWorld: (x, y) => cb.onPanToWorld(x, y),
+        onPanToWorld: cb.onPanToWorld,
       },
     );
 
-    this.edgeAlerts = new EdgeAlerts(document.getElementById('edge-alerts')!);
-    this.alertBanner = new AlertBanner(document.getElementById('alert-banner')!);
-    this.tutorialCard = new TutorialCard(document.getElementById('tutorial-card')!, () =>
-      cb.onCommand({ type: 'SKIP_TUTORIAL' }),
-    );
     this.dialog = new GameDialog(
       document.getElementById('game-dialog') as HTMLDialogElement,
       document.getElementById('dialog-title')!,
@@ -69,12 +52,16 @@ export class HudController {
     );
   }
 
-  public openBaseSheet(): void {
-    this.thumbDeck.openBaseTab();
+  public openCampSheet(): void {
+    this.thumbDeck.openCampTab();
   }
 
   public openTribeSheet(): void {
     this.thumbDeck.openTribeTab();
+  }
+
+  public openFarmSheet(): void {
+    this.thumbDeck.openFarmTab();
   }
 
   public showToast(msg: string): void {
@@ -86,7 +73,7 @@ export class HudController {
     this.toastTimeout = window.setTimeout(() => {
       this.toastEl.hidden = true;
       this.toastTimeout = null;
-    }, 3400);
+    }, 3200);
   }
 
   public resetDialogs(): void {
@@ -94,59 +81,32 @@ export class HudController {
     this.thumbDeck.closeDrawer();
   }
 
-  public update(state: RunState, camera: Phaser.Cameras.Scene2D.Camera | undefined): void {
+  public update(state: RunState): void {
     while (state.pendingEvents.length > 0) {
       const ev = state.pendingEvents.shift()!;
-      if (ev.type === 'resource_gained') {
+      if (ev.type === 'chop' || ev.type === 'mine' || ev.type === 'combat') {
         soundEngine.playChop();
         if (ev.x !== undefined && ev.y !== undefined) {
           this.cb.onWorldPopup?.(ev.x, ev.y, ev.message);
         }
         continue;
       }
-      if (ev.type === 'alert') {
-        soundEngine.playAlert();
-        continue;
-      }
       this.showToast(ev.message);
-      if (ev.type === 'fire_lit') soundEngine.playFire();
-      else if (
-        ev.type === 'base_captured' ||
-        ev.type === 'base_upgraded' ||
-        ev.type === 'crossing_repaired' ||
-        ev.type === 'gear_crafted' ||
-        ev.type === 'tribe_trade'
-      ) {
+      if (ev.type === 'sleep') soundEngine.playFire();
+      else if (ev.type === 'upgrade' || ev.type === 'bridge' || ev.type === 'trade' || ev.type === 'farm') {
         soundEngine.playBuild();
-      } else if (ev.type === 'scientist_rescued' || ev.type === 'loot_picked' || ev.type === 'order_complete') {
-        soundEngine.playRescue();
-      } else if (ev.type === 'weather_cue' || ev.type === 'weather_start') soundEngine.playThunder();
-      else if (ev.type === 'hero_hurt' || ev.type === 'fire_out' || ev.type === 'hero_respawn') {
-        soundEngine.playAlert();
-      }
+      } else if (ev.type === 'kill') soundEngine.playRescue();
+      else if (ev.type === 'hurt') soundEngine.playAlert();
     }
 
     this.topBar.update(state);
     this.thumbDeck.update(state);
-    this.tutorialCard.update(state);
-    this.alertBanner.update(
-      state,
-      this.dialog.isOpen(),
-      (x, y) => this.cb.onPanToWorld(x, y),
-      this.cb.onCommand,
-    );
-    this.thumbDeck.setTutorialHighlight(
-      state.phase === 'PLAYING' ? getTutorialPrompt(state.tutorialStep)?.highlightButton : undefined,
-    );
-    this.edgeAlerts.update(state, camera);
 
     if (state.phase === 'PLAYING') {
       this.endDialogShownForPhase = 'PLAYING';
     } else if (state.phase !== this.endDialogShownForPhase) {
       this.endDialogShownForPhase = state.phase;
-      if (state.phase === 'SCORCHED_EARTH') {
-        this.dialog.showScorchedEarth(state, this.cb.onRestartRun);
-      } else if (state.phase === 'GAME_OVER') {
+      if (state.phase === 'GAME_OVER') {
         this.dialog.showGameOver(state, this.cb.onRestartRun);
       } else if (state.phase === 'VICTORY') {
         this.dialog.showVictory(

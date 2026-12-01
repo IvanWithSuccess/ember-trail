@@ -1,527 +1,416 @@
 import {
-  BASE_DEFS,
-  CANOPY_COST,
-  createEmptyResourceMap,
-  GEAR_RECIPES,
-  getTotalCount,
+  CAMP_UPGRADE_COSTS,
+  CAMPFIRE_RADII,
+  CAMPFIRE_UPGRADE_COSTS,
+  getBackpackUsed,
   hasCombinedResources,
-  hasResources,
+  OBSTACLE_DEFS,
   spendCombinedResources,
-} from '../data/bases.ts';
-import { SeededRng } from '../rng.ts';
-import { PlayerCommand, ResourceKind, RunState } from '../types.ts';
-import { dismissAlert, tickAlerts } from './alertSystem.ts';
-import { addToResourceMap, getActiveBases, getNearestActiveBase, tickBases } from './baseSystem.ts';
-import { tickCollapse } from './collapseSystem.ts';
-import {
-  addCourierRoute,
-  getRemainingCrossingCost,
-  openCrossingTiles,
-  removeCourierRoute,
-  tickCouriers,
-} from './courierSystem.ts';
-import { tickHero } from './heroSystem.ts';
-import { tickOrdersAndWorkers } from './orderSystem.ts';
-import { dist, findPath, revealFog } from './pathfinding.ts';
-import { tickSurvival } from './survivalSystem.ts';
-import { tickThreats } from './threatSystem.ts';
-import { hireTribeGuide, ransomCaptive, tickTribes, tradeWithTribe } from './tribeSystem.ts';
-import { tickTutorial } from './tutorialSystem.ts';
-import { tickWeather } from './weatherSystem.ts';
+} from '../data/islandConfig.ts';
+import { PlayerCommand, RunState } from '../types.ts';
+import { killBeast, regenBeastsOnNewDay, tickBeasts } from './combatSystem.ts';
+import { buildFarmBuilding, collectPen, feedPen, harvestPlot, plantPlot, produceFarmGoods, tickFarm, waterPlot } from './farmSystem.ts';
+import { dist, findPath, isTileWalkable, moveEntityAlongPath, revealFog } from './pathfinding.ts';
+import { buyAnimal, buySeed, buyUpgrade, tradeGoods } from './tribeSystem.ts';
+
+function depositPackToCamp(state: RunState): number {
+  const used = getBackpackUsed(state.hero.backpack);
+  if (used <= 0) return 0;
+  const bp = state.hero.backpack;
+  const st = state.camp.storage;
+  st.wood += bp.wood;
+  st.stone += bp.stone;
+  st.pelts += bp.pelts;
+  st.meat += bp.meat;
+  st.crops += bp.crops;
+  st.feed += bp.feed;
+  st.goods += bp.goods;
+  bp.wood = 0;
+  bp.stone = 0;
+  bp.pelts = 0;
+  bp.meat = 0;
+  bp.crops = 0;
+  bp.feed = 0;
+  bp.goods = 0;
+  return used;
+}
+
+function performSleep(state: RunState): void {
+  depositPackToCamp(state);
+  state.hero.hearts = state.hero.maxHearts;
+  state.hero.pendingSleep = false;
+  state.dayCount += 1;
+
+  regenBeastsOnNewDay(state);
+
+  // Regrow cleared trees after ~2 days if tile is free
+  for (const o of state.obstacles) {
+    if (!o.cleared || o.regrowDaysLeft <= 0) continue;
+    o.regrowDaysLeft -= 1;
+    if (o.regrowDaysLeft <= 0) {
+      const heroOn = Math.round(state.hero.x) === o.x && Math.round(state.hero.y) === o.y;
+      const beastOn = state.beasts.some((b) => Math.round(b.x) === o.x && Math.round(b.y) === o.y);
+      if (!heroOn && !beastOn && dist(o.x, o.y, state.camp.x, state.camp.y) > 3.5) {
+        o.cleared = false;
+      } else {
+        o.regrowDaysLeft = 1;
+      }
+    }
+  }
+
+  state.pendingEvents.push({
+    type: 'sleep',
+    message: `День ${state.dayCount}: вы отдохнули в палатке. Все сердечки (${state.hero.maxHearts}❤) восстановлены!`,
+    x: state.camp.tentX,
+    y: state.camp.tentY,
+  });
+}
 
 export function applyCommand(state: RunState, cmd: PlayerCommand): void {
   if (cmd.type === 'CONTINUE_ENDLESS' && state.phase === 'VICTORY') {
     state.phase = 'PLAYING';
-    state.endlessAfterVictory = true;
-    state.collapse.pressure = Math.max(state.collapse.pressure, 42);
-    state.pendingEvents.push({
-      type: 'toast',
-      message: 'Эпоха экспансии продолжается! Орды и давление мира растут.',
-    });
+    state.endlessMode = true;
     return;
   }
-
   if (state.phase !== 'PLAYING') return;
-  const hero = state.hero;
+
+  const h = state.hero;
 
   switch (cmd.type) {
     case 'MOVE_HERO': {
-      hero.targetNodeId = null;
-      hero.targetTouristId = null;
-      hero.targetPredatorId = null;
-      hero.targetLootId = null;
-      hero.gatherProgress = 0;
-      hero.gatherTotal = 0;
-      hero.path = findPath(state, hero.x, hero.y, cmd.x, cmd.y);
+      h.targetObstacleId = null;
+      h.targetBeastId = null;
+      h.targetPlotId = null;
+      h.pendingSleep = false;
+      h.workTimer = 0;
+      h.workTotal = 0;
+      h.path = findPath(state, h.x, h.y, cmd.x, cmd.y, false);
       break;
     }
 
-    case 'RECALL_HERO': {
-      const target = getNearestActiveBase(state, hero.x, hero.y);
-      if (!target) return;
-      hero.targetNodeId = null;
-      hero.targetTouristId = null;
-      hero.targetPredatorId = null;
-      hero.targetLootId = null;
-      hero.gatherProgress = 0;
-      hero.gatherTotal = 0;
-      hero.path = findPath(state, hero.x, hero.y, target.x, target.y + 1.5);
-      break;
-    }
-
-    case 'HERO_GATHER': {
-      const node = state.nodes.find((n) => n.id === cmd.nodeId && n.amount > 0);
-      if (!node) return;
-      hero.targetTouristId = null;
-      hero.targetPredatorId = null;
-      hero.targetLootId = null;
-      hero.targetNodeId = node.id;
-      hero.gatherProgress = 0;
-      hero.path = findPath(state, hero.x, hero.y, node.x, node.y);
-      break;
-    }
-
-    case 'HERO_RESCUE': {
-      const s = state.scientists.find(
-        (tr) => tr.id === cmd.scientistId && !tr.rescued && !tr.captiveOfTribeId,
-      );
-      if (!s) return;
-      hero.targetNodeId = null;
-      hero.targetPredatorId = null;
-      hero.targetLootId = null;
-      hero.targetTouristId = s.id;
-      hero.path = findPath(state, hero.x, hero.y, s.x, s.y);
-      break;
-    }
-
-    case 'HERO_ATTACK': {
-      const crt = state.creatures.find((pr) => pr.id === cmd.creatureId);
-      if (!crt) return;
-      hero.targetNodeId = null;
-      hero.targetTouristId = null;
-      hero.targetLootId = null;
-      hero.targetPredatorId = crt.id;
-      hero.path = findPath(state, hero.x, hero.y, crt.x, crt.y);
-      break;
-    }
-
-    case 'HERO_LOOT': {
-      const drop = state.lootDrops.find((l) => l.id === cmd.lootId);
-      if (!drop) return;
-      hero.targetNodeId = null;
-      hero.targetTouristId = null;
-      hero.targetPredatorId = null;
-      hero.targetLootId = drop.id;
-      hero.path = findPath(state, hero.x, hero.y, drop.x, drop.y);
-      break;
-    }
-
-    case 'SELECT_BASE': {
-      if (state.bases.some((b) => b.id === cmd.baseId)) {
-        state.selectedBaseId = cmd.baseId;
-      }
-      break;
-    }
-
-    case 'SELECT_TRIBE': {
-      if (state.tribes.some((t) => t.id === cmd.tribeId)) {
-        state.selectedTribeId = cmd.tribeId;
-      }
-      break;
-    }
-
-    case 'FEED_BASE_HEARTH': {
-      const base = state.bases.find((b) => b.id === cmd.baseId && b.level >= 1);
-      if (!base) return;
-      if (base.storage.wood >= 1) {
-        base.storage.wood -= 1;
-      } else if (hero.backpack.wood >= 1 && dist(hero.x, hero.y, base.x, base.y) <= 4.5) {
-        hero.backpack.wood -= 1;
-      } else {
-        state.pendingEvents.push({ type: 'toast', message: 'Нет дров на базе или в рюкзаке!' });
-        return;
-      }
-      base.hearthLit = true;
-      base.hearthFuel = Math.min(base.maxHearthFuel, base.hearthFuel + 42);
-      state.pendingEvents.push({
-        type: 'fire_lit',
-        message: `В очаг базы «${base.name}» добавлены дрова.`,
-        x: base.x,
-        y: base.y,
-      });
-      break;
-    }
-
-    case 'BUILD_BASE_CANOPY': {
-      const base = state.bases.find((b) => b.id === cmd.baseId && b.level >= 1 && !b.hasCanopy);
-      if (!base) return;
-      const heroNear = dist(hero.x, hero.y, base.x, base.y) <= 4.8;
-      const canPay = heroNear
-        ? hasCombinedResources(base.storage, hero.backpack, CANOPY_COST)
-        : hasResources(base.storage, CANOPY_COST);
-      if (!canPay) {
-        state.pendingEvents.push({ type: 'toast', message: 'Недостаточно ресурсов для навеса над очагом.' });
-        return;
-      }
-      if (heroNear) spendCombinedResources(base.storage, hero.backpack, CANOPY_COST);
-      else spendCombinedResources(base.storage, createEmptyResourceMap(), CANOPY_COST);
-
-      base.hasCanopy = true;
-      state.pendingEvents.push({
-        type: 'base_upgraded',
-        message: `Навес защищает очаг базы «${base.name}» от непогоды!`,
-        x: base.x,
-        y: base.y,
-      });
-      break;
-    }
-
-    case 'CAPTURE_OR_UPGRADE_BASE': {
-      const base = state.bases.find((b) => b.id === cmd.baseId);
-      if (!base || base.level >= 3) return;
-      const def = BASE_DEFS[base.kind];
-
-      if (base.level === 0) {
-        if (dist(hero.x, hero.y, base.x, base.y) > 4.8) {
-          state.pendingEvents.push({ type: 'toast', message: `Подойдите к «${base.name}», чтобы восстановить базу!` });
-          return;
-        }
-        if (!hasResources(hero.backpack, def.captureCost)) {
-          state.pendingEvents.push({ type: 'toast', message: 'Не хватает ресурсов в рюкзаке для восстановления.' });
-          return;
-        }
-        spendCombinedResources(hero.backpack, createEmptyResourceMap(), def.captureCost);
-        base.level = 1;
-        base.hearthLit = true;
-        base.hearthFuel = 65;
-        base.hp = base.maxHp;
-        state.selectedBaseId = base.id;
-        state.stats.basesCaptured += 1;
-        state.collapse.pressure = Math.min(100, state.collapse.pressure + 4);
-        if (base.kind === 'crashed_plane') {
-          for (const s of state.scientists) revealFog(state, s.x, s.y, 4);
-          for (const c of state.crossings) revealFog(state, c.x, c.y, 5);
-          for (const t of state.tribes) revealFog(state, t.x, t.y, 5);
-        }
+    case 'CLEAR_OBSTACLE': {
+      const obs = state.obstacles.find((o) => o.id === cmd.obstacleId && !o.cleared);
+      if (!obs) return;
+      const def = OBSTACLE_DEFS[obs.kind];
+      const toolTier = def.category === 'tree' ? h.axeTier : h.shovelTier;
+      if (toolTier < def.requiredTier) {
+        const toolName = def.category === 'tree' ? 'Топор' : 'Лопата';
         state.pendingEvents.push({
-          type: 'base_captured',
-          message: `База «${base.name}» восстановлена!`,
-          x: base.x,
-          y: base.y,
+          type: 'toast',
+          message: `Нужен ${toolName} Ур.${def.requiredTier} (купите у Племени)!`,
         });
         return;
       }
-
-      const cost = base.level === 1 ? def.upgradeCostLv2 : def.upgradeCostLv3;
-      const heroNear = dist(hero.x, hero.y, base.x, base.y) <= 4.8;
-      const canPay = heroNear
-        ? hasCombinedResources(base.storage, hero.backpack, cost)
-        : hasResources(base.storage, cost);
-      if (!canPay) {
-        state.pendingEvents.push({ type: 'toast', message: 'Недостаточно ресурсов для улучшения базы.' });
+      if (h.hearts < def.heartCost) {
+        state.pendingEvents.push({
+          type: 'toast',
+          message: `Не хватает сердечек (нужно ${def.heartCost}❤)! Поспите в палатке.`,
+        });
         return;
       }
-      if (heroNear) spendCombinedResources(base.storage, hero.backpack, cost);
-      else spendCombinedResources(base.storage, createEmptyResourceMap(), cost);
-
-      base.level = (base.level + 1) as 2 | 3;
-      base.maxHp += 50;
-      base.hp = base.maxHp;
-      state.collapse.pressure = Math.min(100, state.collapse.pressure + 5);
-      state.pendingEvents.push({
-        type: 'base_upgraded',
-        message: `База «${base.name}» улучшена до Ур. ${base.level}!`,
-        x: base.x,
-        y: base.y,
-      });
+      h.targetBeastId = null;
+      h.targetPlotId = null;
+      h.pendingSleep = false;
+      h.targetObstacleId = obs.id;
+      h.workTimer = 0;
+      h.path = findPath(state, h.x, h.y, obs.x, obs.y, true);
+      if (h.path.length === 0 && dist(h.x, h.y, obs.x, obs.y) > 1.7) {
+        state.pendingEvents.push({
+          type: 'toast',
+          message: 'Путь перекрыт! Расчистите ближние деревья или камни.',
+        });
+        h.targetObstacleId = null;
+      }
       break;
     }
 
-    case 'REPAIR_CROSSING': {
-      const crossing = state.crossings.find((c) => c.id === cmd.crossingId && !c.repaired);
-      if (!crossing) return;
-      if (dist(hero.x, hero.y, crossing.x, crossing.y) > 5.2) {
-        state.pendingEvents.push({ type: 'toast', message: `Подойдите ближе к объекту «${crossing.name}».` });
+    case 'ATTACK_BEAST': {
+      const beast = state.beasts.find((b) => b.id === cmd.beastId);
+      if (!beast) return;
+      if (h.hearts <= 0) {
+        state.pendingEvents.push({ type: 'toast', message: 'Нет сердечек! Поспите в палатке.' });
         return;
       }
-      const remainingCost = getRemainingCrossingCost(crossing);
-      if (!hasResources(hero.backpack, remainingCost)) {
-        state.pendingEvents.push({ type: 'toast', message: 'Принесите нужные материалы в рюкзаке или отправьте курьера!' });
-        return;
+      h.targetObstacleId = null;
+      h.targetPlotId = null;
+      h.pendingSleep = false;
+      h.targetBeastId = beast.id;
+      h.path = findPath(state, h.x, h.y, beast.x, beast.y, false);
+      break;
+    }
+
+    case 'SLEEP_IN_TENT': {
+      h.targetObstacleId = null;
+      h.targetBeastId = null;
+      h.targetPlotId = null;
+      if (dist(h.x, h.y, state.camp.tentX, state.camp.tentY) <= 2.4) {
+        performSleep(state);
+      } else {
+        h.pendingSleep = true;
+        h.path = findPath(state, h.x, h.y, state.camp.tentX, state.camp.tentY + 1, false);
       }
-      spendCombinedResources(hero.backpack, createEmptyResourceMap(), remainingCost);
-      crossing.delivered = { ...crossing.cost };
-      crossing.repaired = true;
-      openCrossingTiles(state, crossing);
-      state.pendingEvents.push({
-        type: 'crossing_repaired',
-        message: `${crossing.name} восстановлен!`,
-        x: crossing.x,
-        y: crossing.y,
-      });
-      break;
-    }
-
-    case 'ADD_BASE_ORDER': {
-      const base = state.bases.find((b) => b.id === cmd.baseId && b.level >= 1);
-      if (!base || base.orders.length >= 4) return;
-      base.orders.push({
-        id: `ord_${Math.round(state.elapsedSec * 100)}_${base.orders.length}`,
-        kind: cmd.kind,
-        targetAmount: cmd.amount,
-        completedAmount: 0,
-      });
-      break;
-    }
-
-    case 'REMOVE_BASE_ORDER': {
-      const base = state.bases.find((b) => b.id === cmd.baseId);
-      if (!base) return;
-      base.orders = base.orders.filter((o) => o.id !== cmd.orderId);
-      break;
-    }
-
-    case 'SHIFT_BASE_GUARDS': {
-      const base = state.bases.find((b) => b.id === cmd.baseId && b.level >= 1);
-      if (!base) return;
-      const count = state.workers.filter((w) => w.baseId === base.id && !w.courierRouteId).length;
-      base.guardCount = Math.max(0, Math.min(count, base.guardCount + cmd.delta));
-      break;
-    }
-
-    case 'TRANSFER_WORKER': {
-      const worker = state.workers.find((w) => w.id === cmd.workerId);
-      const targetBase = state.bases.find((b) => b.id === cmd.toBaseId && b.level >= 1);
-      if (!worker || !targetBase) return;
-      const cap = BASE_DEFS[targetBase.kind].workerCap[targetBase.level];
-      const current = state.workers.filter((w) => w.baseId === targetBase.id).length;
-      if (current >= cap) {
-        state.pendingEvents.push({ type: 'toast', message: `База «${targetBase.name}» заполнена (макс. ${cap}).` });
-        return;
-      }
-      if (worker.courierRouteId) removeCourierRoute(state, worker.courierRouteId);
-      worker.baseId = targetBase.id;
-      worker.assignedNodeId = null;
-      worker.assignedPredatorId = null;
-      worker.carrying = null;
-      worker.path = findPath(state, worker.x, worker.y, targetBase.x, targetBase.y, 1600);
-      state.pendingEvents.push({ type: 'toast', message: `${worker.name} направлен на базу «${targetBase.name}».` });
-      break;
-    }
-
-    case 'ADD_COURIER_ROUTE': {
-      addCourierRoute(state, cmd.fromBaseId, cmd.toTargetId, cmd.targetType, cmd.resource);
-      break;
-    }
-
-    case 'REMOVE_COURIER_ROUTE': {
-      removeCourierRoute(state, cmd.routeId);
-      break;
-    }
-
-    case 'TRADE_TRIBE': {
-      tradeWithTribe(state, cmd.tribeId, cmd.give, cmd.giveAmount, cmd.get, cmd.getAmount);
-      break;
-    }
-
-    case 'RANSOM_CAPTIVE': {
-      ransomCaptive(state, cmd.tribeId);
-      break;
-    }
-
-    case 'HIRE_TRIBE_GUIDE': {
-      hireTribeGuide(state, cmd.tribeId);
-      break;
-    }
-
-    case 'DISMISS_ALERT': {
-      dismissAlert(state, cmd.alertId);
       break;
     }
 
     case 'DEPOSIT_BACKPACK': {
-      const base = state.bases.find((b) => b.id === cmd.baseId && b.level >= 1);
-      if (!base) return;
-      if (dist(hero.x, hero.y, base.x, base.y) > 4.8) {
-        state.pendingEvents.push({ type: 'toast', message: `Подойдите к базе «${base.name}», чтобы сдать груз.` });
+      if (dist(h.x, h.y, state.camp.x, state.camp.y) > 3.6) {
+        state.pendingEvents.push({ type: 'toast', message: 'Подойдите в лагерь, чтобы сдать ресурсы.' });
         return;
       }
-      if (getTotalCount(hero.backpack) === 0) return;
-      addToResourceMap(base.storage, hero.backpack);
-      hero.backpack = createEmptyResourceMap();
-      state.pendingEvents.push({ type: 'toast', message: `Добыча сдана на склад «${base.name}».` });
+      const amt = depositPackToCamp(state);
+      if (amt > 0) {
+        state.pendingEvents.push({ type: 'toast', message: `Сдано на склад лагеря: ${amt} шт.` });
+      }
       break;
     }
 
-    case 'WITHDRAW_TO_BACKPACK': {
-      const base = state.bases.find((b) => b.id === cmd.baseId && b.level >= 1);
-      if (!base) return;
-      if (dist(hero.x, hero.y, base.x, base.y) > 4.8) {
-        state.pendingEvents.push({ type: 'toast', message: `Подойдите к базе «${base.name}», чтобы взять припасы.` });
+    case 'UPGRADE_CAMPFIRE': {
+      if (state.camp.campfireLevel >= 4) return;
+      const next = (state.camp.campfireLevel + 1) as 2 | 3 | 4;
+      const cost = CAMPFIRE_UPGRADE_COSTS[next];
+      if (!hasCombinedResources(h.backpack, state.camp.storage, cost)) {
+        state.pendingEvents.push({ type: 'toast', message: 'Мало ресурсов для улучшения костра!' });
         return;
       }
-      const space = hero.backpackCapacity - getTotalCount(hero.backpack);
-      const take = Math.min(cmd.amount, base.storage[cmd.kind], space);
-      if (take <= 0) return;
-      base.storage[cmd.kind] -= take;
-      hero.backpack[cmd.kind] += take;
+      spendCombinedResources(h.backpack, state.camp.storage, cost);
+      state.camp.campfireLevel = next;
+      state.camp.safeRadius = CAMPFIRE_RADII[next];
+      revealFog(state, state.camp.x, state.camp.y, state.camp.safeRadius + 2);
+      state.pendingEvents.push({
+        type: 'upgrade',
+        message: `Костёр Ур.${next}! Безопасная зона расширена.`,
+        x: state.camp.x,
+        y: state.camp.y,
+      });
       break;
     }
 
-    case 'EAT_RATION': {
-      const nearBase = getNearestActiveBase(state, hero.x, hero.y);
-      const onBase = nearBase && dist(hero.x, hero.y, nearBase.x, nearBase.y) <= 4.8 ? nearBase : null;
-      if (hero.hunger >= 95 && hero.hp >= hero.maxHp) return;
-      if (hero.backpack.food >= 1) {
-        hero.backpack.food -= 1;
-      } else if (onBase && onBase.storage.food >= 1) {
-        onBase.storage.food -= 1;
-      } else {
-        state.pendingEvents.push({ type: 'toast', message: 'Нет еды в рюкзаке или рядом на базе!' });
+    case 'UPGRADE_CAMP': {
+      if (state.camp.campLevel >= 3) return;
+      const next = (state.camp.campLevel + 1) as 2 | 3;
+      const cost = CAMP_UPGRADE_COSTS[next];
+      if (!hasCombinedResources(h.backpack, state.camp.storage, cost)) {
+        state.pendingEvents.push({ type: 'toast', message: 'Мало ресурсов для развития лагеря!' });
         return;
       }
-      hero.hunger = Math.min(hero.maxHunger, hero.hunger + 38);
-      hero.hp = Math.min(hero.maxHp, hero.hp + 10);
-      state.pendingEvents.push({ type: 'toast', message: 'Герой перекусил (+Сытость, +HP).' });
+      spendCombinedResources(h.backpack, state.camp.storage, cost);
+      state.camp.campLevel = next;
+      state.pendingEvents.push({
+        type: 'upgrade',
+        message: `Лагерь улучшен до Уровня ${next}!`,
+        x: state.camp.x,
+        y: state.camp.y,
+      });
       break;
     }
 
-    case 'CRAFT_GEAR': {
-      if (hero.gear[cmd.gear]) return;
-      const recipe = GEAR_RECIPES[cmd.gear];
-      const nearBase = getNearestActiveBase(state, hero.x, hero.y);
-      const onBase = nearBase && dist(hero.x, hero.y, nearBase.x, nearBase.y) <= 4.8 ? nearBase : null;
-      const canPay = onBase
-        ? hasCombinedResources(hero.backpack, onBase.storage, recipe.cost)
-        : hasResources(hero.backpack, recipe.cost);
-      if (!canPay) {
-        state.pendingEvents.push({ type: 'toast', message: `Мало ресурсов для: ${recipe.name}.` });
+    case 'REPAIR_BRIDGE': {
+      if (state.bridge.repaired) return;
+      if (dist(h.x, h.y, state.bridge.x, state.bridge.y) > 4.5) {
+        state.pendingEvents.push({ type: 'toast', message: 'Подойдите к Разрушенному мосту на востоке!' });
         return;
       }
-      if (onBase) spendCombinedResources(hero.backpack, onBase.storage, recipe.cost);
-      else spendCombinedResources(hero.backpack, createEmptyResourceMap(), recipe.cost);
-
-      hero.gear[cmd.gear] = true;
-      if (cmd.gear === 'heavy_pack') {
-        hero.backpackCapacity = 40;
+      if (!hasCombinedResources(h.backpack, state.camp.storage, state.bridge.cost)) {
+        state.pendingEvents.push({ type: 'toast', message: 'Недостаточно дерева, камня или шкур для моста!' });
+        return;
       }
-      state.pendingEvents.push({ type: 'gear_crafted', message: `Скрафчено: ${recipe.name}!` });
-      break;
-    }
-
-    case 'UI_OPEN_BASE': {
-      break;
-    }
-
-    case 'SKIP_TUTORIAL': {
-      if (state.tutorialStep !== 'done') {
-        state.tutorialStep = 'done';
-        state.peaceTimerSec = Math.min(state.peaceTimerSec, 20);
-        state.pendingEvents.push({
-          type: 'toast',
-          message: 'Обучение пропущено. Через 20 сек мир оживёт!',
-        });
+      spendCombinedResources(h.backpack, state.camp.storage, state.bridge.cost);
+      state.bridge.repaired = true;
+      for (let y = 22; y <= 26; y += 1) {
+        for (let x = 40; x <= 45; x += 1) {
+          const idx = y * state.mapWidth + x;
+          if (state.tiles[idx] === 'bridge_broken') state.tiles[idx] = 'bridge_built';
+        }
       }
+      revealFog(state, 55, 24, 14);
+      state.pendingEvents.push({
+        type: 'bridge',
+        message: 'Мост восстановлен! Путь на Заброшенную ферму открыт!',
+        x: state.bridge.x,
+        y: state.bridge.y,
+      });
       break;
     }
+
+    case 'BUY_UPGRADE':
+      buyUpgrade(state, cmd.target);
+      break;
+    case 'TRADE_GOODS':
+      tradeGoods(state, cmd.kind);
+      break;
+    case 'BUY_SEED':
+      buySeed(state, cmd.crop);
+      break;
+    case 'BUY_ANIMAL':
+      buyAnimal(state, cmd.animal);
+      break;
+
+    case 'FARM_INTERACT_PLOT': {
+      const plot = state.farmPlots.find((p) => p.id === cmd.plotId);
+      if (!plot) return;
+      if (plot.ready) harvestPlot(state, plot.id);
+      else if (plot.crop && !plot.watered) waterPlot(state, plot.id);
+      else if (!plot.crop) plantPlot(state, plot.id, cmd.crop ?? 'potato');
+      break;
+    }
+    case 'PLANT_PLOT':
+      plantPlot(state, cmd.plotId, cmd.crop);
+      break;
+    case 'WATER_PLOT':
+      waterPlot(state, cmd.plotId);
+      break;
+    case 'HARVEST_PLOT':
+      harvestPlot(state, cmd.plotId);
+      break;
+    case 'FEED_PEN':
+      feedPen(state, cmd.animal);
+      break;
+    case 'COLLECT_PEN':
+      collectPen(state, cmd.animal);
+      break;
+    case 'BUILD_FARM_BUILDING':
+      buildFarmBuilding(state, cmd.kind);
+      break;
+    case 'PRODUCE_GOODS':
+      produceFarmGoods(state, cmd.kind);
+      break;
   }
 }
 
-export function stepSimulation(state: RunState, rng: SeededRng, rawDt: number): void {
+export function stepSimulation(state: RunState, rawDt: number): void {
   if (state.phase !== 'PLAYING') return;
   const dt = Math.min(0.1, Math.max(0, rawDt));
-
   state.elapsedSec += dt;
-  if (state.tutorialStep === 'done' && state.peaceTimerSec > 0) {
-    state.peaceTimerSec = Math.max(0, state.peaceTimerSec - dt);
-  }
 
-  state.dayTimeSec += dt;
-  if (state.dayTimeSec >= state.dayDurationSec) {
-    state.dayTimeSec -= state.dayDurationSec;
-    state.dayCount += 1;
-    state.pendingEvents.push({ type: 'toast', message: `Наступил День ${state.dayCount}.` });
-  }
+  const h = state.hero;
+  if (h.attackCooldown > 0) h.attackCooldown = Math.max(0, h.attackCooldown - dt);
+  if (h.hurtFlash > 0) h.hurtFlash = Math.max(0, h.hurtFlash - dt);
 
-  tickBases(state, dt);
-  tickWeather(state, rng, dt);
-  tickHero(state, dt);
-  tickOrdersAndWorkers(state, dt);
-  tickCouriers(state, dt);
-  tickTribes(state, dt);
-  tickThreats(state, dt);
-  tickSurvival(state, dt);
-  tickCollapse(state, dt);
-  tickAlerts(state);
-  tickTutorial(state);
-
-  const activeBasesNow = getActiveBases(state);
-
-  // Society collapse & Hero fall
-  if (state.hero.hp <= 0) {
-    const fallbackBase = getNearestActiveBase(state, state.hero.x, state.hero.y);
-    if (!fallbackBase) {
-      const scorched =
-        state.collapse.pressure >= 18 || state.stats.basesCaptured >= 2 || state.endlessAfterVictory;
-      state.phase = scorched ? 'SCORCHED_EARTH' : 'GAME_OVER';
-      state.deathReason = scorched
-        ? 'Последний очаг погас, а Главный герой пал среди выжженной земли.'
-        : 'Все базы пали, а Главный герой погиб.';
-      state.pendingEvents.push({ type: 'game_over', message: state.deathReason });
-      return;
+  // Follow targeted beast
+  if (h.targetBeastId) {
+    const b = state.beasts.find((x) => x.id === h.targetBeastId);
+    if (!b) {
+      h.targetBeastId = null;
+    } else if (dist(h.x, h.y, b.x, b.y) > (h.weaponTier >= 3 ? 2.6 : 1.55)) {
+      if (h.path.length === 0 || dist(h.path[h.path.length - 1].x, h.path[h.path.length - 1].y, b.x, b.y) > 1.4) {
+        h.path = findPath(state, h.x, h.y, b.x, b.y, false);
+      }
+    } else {
+      h.path = [];
     }
-
-    state.hero.backpack = createEmptyResourceMap();
-    state.hero.x = fallbackBase.x;
-    state.hero.y = fallbackBase.y + 1.5;
-    state.hero.path = [];
-    state.hero.targetNodeId = null;
-    state.hero.targetPredatorId = null;
-    state.hero.hp = 68;
-    state.hero.warmth = 85;
-    state.hero.hunger = 75;
-    state.stats.heroFalls += 1;
-    state.pendingEvents.push({
-      type: 'hero_respawn',
-      message: `Герой очнулся на базе «${fallbackBase.name}», потеряв содержимое рюкзака!`,
-      x: fallbackBase.x,
-      y: fallbackBase.y,
-    });
-  } else if (
-    activeBasesNow.length === 0 &&
-    (state.endlessAfterVictory || state.collapse.pressure >= 18 || state.stats.basesCaptured >= 2)
-  ) {
-    state.workers = [];
-    state.couriers = [];
-    state.phase = 'SCORCHED_EARTH';
-    state.deathReason = 'Сеть убежищ и община пали. На выжженной земле остался только Главный герой.';
-    state.pendingEvents.push({ type: 'game_over', message: state.deathReason });
-    return;
   }
 
-  if (!state.endlessAfterVictory) {
-    const allRescued = state.scientists.every((s) => s.rescued);
-    const allCrossingsOpen = state.crossings.every((c) => c.repaired);
-    const allBasesBuilt = state.bases.every((b) => b.level >= 1);
-    if (allRescued && allCrossingsOpen && allBasesBuilt) {
+  if (h.path.length > 0) {
+    moveEntityAlongPath(h, h.speed, dt);
+    revealFog(state, h.x, h.y, 4.8);
+  }
+
+  // Discover Tribe when approaching
+  if (!state.tribe.discovered && dist(h.x, h.y, state.tribe.x, state.tribe.y) <= 5.2) {
+    state.tribe.discovered = true;
+    state.pendingEvents.push({
+      type: 'trade',
+      message: 'Вы нашли Племя! Теперь можно покупать инструменты и торговать.',
+      x: state.tribe.x,
+      y: state.tribe.y,
+    });
+  }
+
+  // Auto-sleep if Hero walked to Tent
+  if (h.pendingSleep && dist(h.x, h.y, state.camp.tentX, state.camp.tentY) <= 2.4) {
+    performSleep(state);
+  }
+
+  // Timed obstacle clearing (costs hearts upon completion)
+  if (h.targetObstacleId) {
+    const obs = state.obstacles.find((o) => o.id === h.targetObstacleId && !o.cleared);
+    if (!obs) {
+      h.targetObstacleId = null;
+      h.workTimer = 0;
+      h.workTotal = 0;
+    } else if (dist(h.x, h.y, obs.x, obs.y) <= 1.65) {
+      h.path = [];
+      const def = OBSTACLE_DEFS[obs.kind];
+      if (h.hearts < def.heartCost) {
+        h.targetObstacleId = null;
+        h.workTimer = 0;
+        h.workTotal = 0;
+        state.pendingEvents.push({ type: 'toast', message: 'Не хватает сердечек! Поспите в палатке.' });
+      } else {
+        h.workTotal = def.durationSec;
+        h.workTimer += dt;
+        if (h.workTimer >= def.durationSec) {
+          h.workTimer = 0;
+          h.workTotal = 0;
+          h.hearts = Math.max(0, h.hearts - def.heartCost);
+          obs.cleared = true;
+          obs.regrowDaysLeft = def.category === 'tree' ? 2 : 0;
+          state.stats.obstaclesCleared += 1;
+
+          const space = Math.max(0, h.backpackCap - getBackpackUsed(h.backpack));
+          const gained = Math.min(space, def.yieldAmount);
+          if (gained > 0) h.backpack[def.yieldKind] += gained;
+          const unit = def.yieldKind === 'wood' ? 'др.' : 'кам.';
+          state.pendingEvents.push({
+            type: def.category === 'tree' ? 'chop' : 'mine',
+            message: `+${gained} ${unit}${gained < def.yieldAmount ? ' (рюкзак полон!)' : ''}`,
+            x: obs.x,
+            y: obs.y,
+          });
+          revealFog(state, obs.x, obs.y, 4.0);
+          h.targetObstacleId = null;
+        }
+      }
+    } else {
+      h.workTimer = 0;
+      h.workTotal = 0;
+    }
+  } else {
+    h.workTimer = 0;
+    h.workTotal = 0;
+  }
+
+  // Hero Combat Strikes
+  if (h.targetBeastId && h.attackCooldown <= 0 && h.hearts > 0) {
+    const idx = state.beasts.findIndex((b) => b.id === h.targetBeastId);
+    if (idx >= 0) {
+      const b = state.beasts[idx];
+      const range = h.weaponTier >= 3 ? 2.8 : 1.65;
+      if (dist(h.x, h.y, b.x, b.y) <= range) {
+        h.attackCooldown = h.weaponTier >= 3 ? 0.75 : 0.95;
+        b.hearts -= h.weaponTier;
+        b.damagedOnDay = state.dayCount;
+        b.hurtFlash = 0.28;
+        state.pendingEvents.push({
+          type: 'combat',
+          message: `−${h.weaponTier}❤`,
+          x: b.x,
+          y: b.y,
+        });
+        if (b.hearts <= 0) {
+          h.targetBeastId = null;
+          killBeast(state, idx);
+        }
+      }
+    }
+  }
+
+  tickBeasts(state, dt);
+  tickFarm(state, dt);
+
+  // Victory Check: Prosperous Island
+  if (!state.endlessMode && state.phase === 'PLAYING') {
+    const allFarmBuilt = state.farmBuildings.every((b) => b.level >= 1);
+    if (allFarmBuilt && state.camp.campLevel >= 3 && state.tribe.level >= 3 && state.bridge.repaired) {
       state.phase = 'VICTORY';
       state.pendingEvents.push({
         type: 'victory',
-        message: 'Все 4 ореола объединены, экспедиция спасена и общество достигло расцвета!',
+        message: 'Остров расчищен, ферма и поселение процветают!',
       });
     }
   }
 }
 
-export function getActiveBasesCount(state: RunState): number {
-  return getActiveBases(state).length;
-}
-
-export function getGlobalInventorySummary(state: RunState): Record<ResourceKind, number> {
-  const total = createEmptyResourceMap();
-  addToResourceMap(total, state.hero.backpack);
-  for (const b of state.bases) {
-    if (b.level >= 1) addToResourceMap(total, b.storage);
-  }
-  return total;
+export function isWalkableAt(state: RunState, x: number, y: number): boolean {
+  return isTileWalkable(state, Math.round(x), Math.round(y));
 }

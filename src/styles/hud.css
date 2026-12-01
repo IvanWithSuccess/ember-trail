@@ -35,6 +35,33 @@
   pointer-events: auto;
 }
 
+.top-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.tiny-top-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+}
+
+.hearts-row {
+  pointer-events: auto;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.22rem 0.45rem;
+  border-radius: 8px;
+  background: rgba(35, 23, 28, 0.84);
+  border: 2px solid var(--ink);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.12), 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
 .top-row,
 .objective-row {
   display: flex;

@@ -3,7 +3,7 @@ import { RunState } from '../core/types.ts';
 import { PIXEL_PALETTE } from './palette.ts';
 import { TERRAIN_MATRICES } from './textures/terrainTextures.ts';
 
-const CHUNK_TILES = 28; // 112 / 28 = exact 4x4 grid of chunks
+const CHUNK_TILES = 24;
 const NATIVE_TILE = 16;
 
 export class ChunkTerrainRenderer {
@@ -75,7 +75,7 @@ export class ChunkTerrainRenderer {
           }
         }
 
-        // 2.5D cliff bank on bottom edge before water
+        // 2.5D island cliff edge before water
         if (
           tile !== 'water' &&
           tile !== 'bridge_broken' &&
@@ -90,8 +90,8 @@ export class ChunkTerrainRenderer {
           ctx.fillRect(ox, oy + 15, 16, 1);
         }
 
-        const biome = state.biomes[ty * state.mapWidth + tx];
-        if (biome === 'forest' && (tile === 'grass' || tile === 'clearing') && (tx * 73 + ty * 139) % 21 === 0) {
+        // Tiny daisies on open grass
+        if (tile === 'grass' && (tx * 73 + ty * 139) % 23 === 0) {
           ctx.fillStyle = PIXEL_PALETTE.I;
           ctx.fillRect(ox + 5, oy + 5, 1, 3);
           ctx.fillRect(ox + 4, oy + 6, 3, 1);

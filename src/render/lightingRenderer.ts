@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { getLightSources } from '../core/sim/baseSystem.ts';
 import { RunState } from '../core/types.ts';
 
 export class LightingRenderer {
@@ -21,13 +20,12 @@ export class LightingRenderer {
     this.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.imgData = this.texture.getContext().createImageData(this.w, this.h);
 
-    // Initialize unexplored fog once across entire map
     const d = this.imgData.data;
     for (let i = 0; i < d.length; i += 4) {
       d[i] = 15;
       d[i + 1] = 29;
       d[i + 2] = 46;
-      d[i + 3] = 208;
+      d[i + 3] = 185;
     }
 
     this.sprite = scene.add
@@ -41,30 +39,16 @@ export class LightingRenderer {
     if (this.timer < 0.08) return;
     this.timer = 0;
 
-    const dayFrac = state.dayTimeSec / state.dayDurationSec;
-    let ambientDark = 0;
-    if (dayFrac >= 0.48 && dayFrac < 0.6) {
-      ambientDark = ((dayFrac - 0.48) / 0.12) * 0.58;
-    } else if (dayFrac >= 0.6 && dayFrac < 0.92) {
-      ambientDark = 0.58;
-    } else if (dayFrac >= 0.92) {
-      ambientDark = 0.58 - ((dayFrac - 0.92) / 0.08) * 0.58;
-    }
-
-    if (state.weather.current === 'rain') ambientDark = Math.min(0.68, ambientDark + 0.14);
-    if (state.weather.current === 'fog') ambientDark = Math.min(0.74, ambientDark + 0.22);
-    if (state.weather.cuePending) ambientDark = Math.min(0.65, ambientDark + 0.06);
-
-    const lights = getLightSources(state);
-    const flicker = Math.sin(state.elapsedSec * 8.5) * 0.15 + Math.cos(state.elapsedSec * 13.1) * 0.08;
+    const flicker = Math.sin(state.elapsedSec * 7.5) * 0.14;
     const data = this.imgData.data;
 
-    // Update only the visible camera window (+ 3 tile margin) for 60 FPS on large maps!
     const view = camera.worldView;
     const minPx = Math.max(0, Math.floor((view.left / this.tilePx - 3) * 2));
     const maxPx = Math.min(this.w - 1, Math.ceil((view.right / this.tilePx + 3) * 2));
     const minPy = Math.max(0, Math.floor((view.top / this.tilePx - 3) * 2));
     const maxPy = Math.min(this.h - 1, Math.ceil((view.bottom / this.tilePx + 3) * 2));
+
+    const safeR = state.camp.safeRadius + flicker;
 
     for (let py = minPy; py <= maxPy; py += 1) {
       const wy = py / 2;
@@ -90,26 +74,17 @@ export class LightingRenderer {
           data[idx] = 15;
           data[idx + 1] = 29;
           data[idx + 2] = 46;
-          data[idx + 3] = nearExplored ? 148 : 208;
+          data[idx + 3] = nearExplored ? 132 : 196;
           continue;
         }
 
-        let lightFactor = 0;
-        for (const src of lights) {
-          const d = Math.hypot(wx - src.x, wy - src.y);
-          const effR = src.radius + flicker;
-          if (d < effR) {
-            const norm = 1 - d / effR;
-            const stepped = norm > 0.65 ? 1 : norm > 0.35 ? 0.68 : 0.35;
-            if (stepped > lightFactor) lightFactor = stepped;
-          }
-        }
-
-        const alpha = Math.max(0, ambientDark * (1 - lightFactor));
-        data[idx] = lightFactor > 0.3 ? 34 : 16;
-        data[idx + 1] = lightFactor > 0.3 ? 22 : 28;
-        data[idx + 2] = lightFactor > 0.3 ? 16 : 56;
-        data[idx + 3] = Math.round(alpha * 255);
+        // Subtle cool shade outside campfire safe radius so safe zone is unmistakable
+        const dCamp = Math.hypot(wx - state.camp.x, wy - state.camp.y);
+        const outside = dCamp > safeR;
+        data[idx] = 16;
+        data[idx + 1] = 28;
+        data[idx + 2] = 48;
+        data[idx + 3] = outside ? 28 : 0;
       }
     }
 

@@ -1,37 +1,30 @@
-import { getTotalCount } from '../core/data/bases.ts';
-import { getActiveBases } from '../core/sim/baseSystem.ts';
-import { isNightTime } from '../core/sim/survivalSystem.ts';
+import { getBackpackUsed } from '../core/data/islandConfig.ts';
+import { getCurrentObjective } from '../core/sim/objectiveSystem.ts';
 import { RunState } from '../core/types.ts';
 import { createPixelIcon, PixelIconName } from './pixelIcons.ts';
 
 export interface TopBarCallbacks {
   onToggleMute: () => boolean;
   onRequestReset: () => void;
-  onCenterBase: () => void;
+  onCenterHero: () => void;
 }
 
 export class TopBar {
   private readonly resBar: HTMLElement;
   private readonly objBar: HTMLElement;
-  private woodVal!: HTMLElement;
-  private foodVal!: HTMLElement;
-  private matVal!: HTMLElement;
-  private peltVal!: HTMLElement;
-  private fangVal!: HTMLElement;
-  private herbVal!: HTMLElement;
-  private ironVal!: HTMLElement;
-  private relicVal!: HTMLElement;
+  private heartsHost!: HTMLElement;
   private packVal!: HTMLElement;
-  private sciItem!: HTMLElement;
-  private sciVal!: HTMLElement;
-  private baseItem!: HTMLElement;
-  private baseVal!: HTMLElement;
-  private hearthVal!: HTMLElement;
-  private pressureVal!: HTMLElement;
-  private weatherIconHost!: HTMLElement;
-  private weatherVal!: HTMLElement;
+  private woodVal!: HTMLElement;
+  private stoneVal!: HTMLElement;
+  private peltVal!: HTMLElement;
+  private meatVal!: HTMLElement;
+  private cropVal!: HTMLElement;
+  private goodsVal!: HTMLElement;
+  private dayVal!: HTMLElement;
+  private objTitle!: HTMLElement;
+  private objHint!: HTMLElement;
   private muteBtn!: HTMLButtonElement;
-  private lastWeatherIcon: PixelIconName = 'sun';
+  private lastHeartsSig = '';
 
   constructor(resBar: HTMLElement, objBar: HTMLElement, callbacks: TopBarCallbacks) {
     this.resBar = resBar;
@@ -49,163 +42,110 @@ export class TopBar {
     return { box, val };
   }
 
-  private makeQuestItem(icon: PixelIconName): { item: HTMLElement; val: HTMLElement } {
-    const item = document.createElement('span');
-    item.className = 'quest-item';
-    const val = document.createElement('span');
-    item.append(createPixelIcon(icon, 14), val);
-    return { item, val };
-  }
-
   private mount(cb: TopBarCallbacks): void {
-    const cluster = document.createElement('div');
-    cluster.className = 'res-cluster';
+    // Row 1: Hearts + Tools
+    const topStrip = document.createElement('div');
+    topStrip.className = 'tiny-top-strip';
 
-    const wood = this.makeResBadge('wood', 'Дрова в рюкзаке');
-    const food = this.makeResBadge('food', 'Еда в рюкзаке');
-    const mat = this.makeResBadge('stone', 'Материалы в рюкзаке');
-    const pelt = this.makeResBadge('pelt', 'Шкуры в рюкзаке');
-    const fang = this.makeResBadge('fang', 'Трофеи в рюкзаке');
-    const herb = this.makeResBadge('herb', 'Травы в рюкзаке');
-    const iron = this.makeResBadge('iron', 'Железо в рюкзаке');
-    const relic = this.makeResBadge('relic', 'Реликвии в рюкзаке');
-    const pack = this.makeResBadge('pack', 'Заполнение рюкзака');
+    this.heartsHost = document.createElement('div');
+    this.heartsHost.className = 'hearts-row';
+    this.heartsHost.setAttribute('aria-label', 'Сердечки');
 
-    this.woodVal = wood.val;
-    this.foodVal = food.val;
-    this.matVal = mat.val;
-    this.peltVal = pelt.val;
-    this.fangVal = fang.val;
-    this.herbVal = herb.val;
-    this.ironVal = iron.val;
-    this.relicVal = relic.val;
+    const pack = this.makeResBadge('pack', 'Рюкзак');
     this.packVal = pack.val;
-
-    cluster.append(
-      wood.box,
-      food.box,
-      mat.box,
-      pelt.box,
-      fang.box,
-      herb.box,
-      iron.box,
-      relic.box,
-      pack.box,
-    );
 
     const tools = document.createElement('div');
     tools.className = 'hud-tools';
 
-    const campBtn = document.createElement('button');
-    campBtn.type = 'button';
-    campBtn.className = 'px-btn';
-    campBtn.setAttribute('aria-label', 'Центрировать камеру на выбранной базе');
-    campBtn.append(createPixelIcon('camp', 18));
-    campBtn.addEventListener('click', cb.onCenterBase);
+    const heroBtn = document.createElement('button');
+    heroBtn.type = 'button';
+    heroBtn.className = 'px-btn';
+    heroBtn.setAttribute('aria-label', 'Найти Героя');
+    heroBtn.append(createPixelIcon('camp', 16));
+    heroBtn.addEventListener('click', cb.onCenterHero);
 
     this.muteBtn = document.createElement('button');
     this.muteBtn.type = 'button';
     this.muteBtn.className = 'px-btn';
     this.muteBtn.setAttribute('aria-pressed', 'true');
-    this.muteBtn.setAttribute('aria-label', 'Включить или выключить звук');
-    this.muteBtn.append(createPixelIcon('soundOn', 18));
+    this.muteBtn.setAttribute('aria-label', 'Звук');
+    this.muteBtn.append(createPixelIcon('soundOn', 16));
     this.muteBtn.addEventListener('click', () => {
       const muted = cb.onToggleMute();
       this.muteBtn.setAttribute('aria-pressed', String(!muted));
-      this.muteBtn.replaceChildren(createPixelIcon(muted ? 'soundOff' : 'soundOn', 18));
+      this.muteBtn.replaceChildren(createPixelIcon(muted ? 'soundOff' : 'soundOn', 16));
     });
 
     const resetBtn = document.createElement('button');
     resetBtn.type = 'button';
     resetBtn.className = 'px-btn';
-    resetBtn.setAttribute('aria-label', 'Сбросить забег');
-    resetBtn.append(createPixelIcon('reset', 18));
+    resetBtn.setAttribute('aria-label', 'Сбросить игру');
+    resetBtn.append(createPixelIcon('reset', 16));
     resetBtn.addEventListener('click', cb.onRequestReset);
 
-    tools.append(campBtn, this.muteBtn, resetBtn);
-    this.resBar.replaceChildren(cluster, tools);
+    tools.append(pack.box, heroBtn, this.muteBtn, resetBtn);
+    topStrip.append(this.heartsHost, tools);
 
-    const plaque = document.createElement('div');
-    plaque.className = 'quest-plaque';
+    // Row 2: Total resources (Backpack + Camp Storage)
+    const cluster = document.createElement('div');
+    cluster.className = 'res-cluster';
+    const wood = this.makeResBadge('wood', 'Дерево');
+    const stone = this.makeResBadge('stone', 'Камень');
+    const pelt = this.makeResBadge('pelt', 'Шкуры');
+    const meat = this.makeResBadge('food', 'Мясо');
+    const crop = this.makeResBadge('herb', 'Урожай');
+    const goods = this.makeResBadge('goods', 'Изделия');
+    const day = this.makeResBadge('sun', 'День');
 
-    const sci = this.makeQuestItem('tourist');
-    const bases = this.makeQuestItem('comfort');
-    const hearth = this.makeQuestItem('flame');
-    const pressure = this.makeQuestItem('target');
-    this.sciItem = sci.item;
-    this.sciVal = sci.val;
-    this.baseItem = bases.item;
-    this.baseVal = bases.val;
-    this.hearthVal = hearth.val;
-    this.pressureVal = pressure.val;
+    this.woodVal = wood.val;
+    this.stoneVal = stone.val;
+    this.peltVal = pelt.val;
+    this.meatVal = meat.val;
+    this.cropVal = crop.val;
+    this.goodsVal = goods.val;
+    this.dayVal = day.val;
 
-    const weatherItem = document.createElement('span');
-    weatherItem.className = 'quest-item';
-    this.weatherIconHost = document.createElement('span');
-    this.weatherIconHost.append(createPixelIcon('sun', 14));
-    this.weatherVal = document.createElement('span');
-    weatherItem.append(this.weatherIconHost, this.weatherVal);
+    cluster.append(wood.box, stone.box, pelt.box, meat.box, crop.box, goods.box, day.box);
+    this.resBar.replaceChildren(topStrip, cluster);
 
-    plaque.append(sci.item, bases.item, hearth.item, pressure.item, weatherItem);
-    this.objBar.replaceChildren(plaque);
+    // Objective Banner
+    const card = document.createElement('div');
+    card.className = 'tutorial-card';
+    const copy = document.createElement('div');
+    copy.className = 'tutorial-copy';
+    this.objTitle = document.createElement('span');
+    this.objTitle.className = 'tutorial-title';
+    this.objHint = document.createElement('span');
+    this.objHint.className = 'tutorial-hint';
+    copy.append(this.objTitle, this.objHint);
+    card.append(copy);
+    this.objBar.replaceChildren(card);
   }
 
   public update(state: RunState): void {
-    const bp = state.hero.backpack;
-    this.woodVal.textContent = String(bp.wood);
-    this.foodVal.textContent = String(bp.food);
-    this.matVal.textContent = String(bp.materials);
-    this.peltVal.textContent = String(bp.pelts);
-    this.fangVal.textContent = String(bp.fangs);
-    this.herbVal.textContent = String(bp.herbs);
-    this.ironVal.textContent = String(bp.iron);
-    this.relicVal.textContent = String(bp.relics);
-    this.packVal.textContent = `${getTotalCount(bp)}/${state.hero.backpackCapacity}`;
-
-    const rescued = state.scientists.filter((s) => s.rescued).length;
-    this.sciVal.textContent = `${rescued}/${state.scientists.length}`;
-    this.sciItem.className = rescued >= state.scientists.length ? 'quest-item quest-item--done' : 'quest-item';
-
-    const activeCount = getActiveBases(state).length;
-    this.baseVal.textContent = `${activeCount}/${state.bases.length}`;
-    this.baseItem.className = activeCount >= state.bases.length ? 'quest-item quest-item--done' : 'quest-item';
-
-    const selected = state.bases.find((b) => b.id === state.selectedBaseId) ?? state.bases[0];
-    this.hearthVal.textContent = selected?.level
-      ? selected.hearthLit
-        ? `${Math.round(selected.hearthFuel)}%`
-        : 'Нет'
-      : 'Руина';
-
-    this.pressureVal.textContent = `Д:${Math.round(state.collapse.pressure)}% С:${Math.round(state.collapse.cohesion)}%`;
-
-    const night = isNightTime(state);
-    const cur = state.weather.current;
-    const wIcon: PixelIconName =
-      cur === 'rain' || cur === 'fog' || cur === 'blizzard' || cur === 'sandstorm'
-        ? cur
-        : night
-          ? 'moon'
-          : 'sun';
-
-    if (wIcon !== this.lastWeatherIcon) {
-      this.lastWeatherIcon = wIcon;
-      this.weatherIconHost.replaceChildren(createPixelIcon(wIcon, 14));
+    const h = state.hero;
+    const hSig = `${h.hearts}/${h.maxHearts}`;
+    if (hSig !== this.lastHeartsSig) {
+      this.lastHeartsSig = hSig;
+      const icons: SVGSVGElement[] = [];
+      for (let i = 0; i < h.maxHearts; i += 1) {
+        icons.push(createPixelIcon(i < h.hearts ? 'heart' : 'heartEmpty', 16));
+      }
+      this.heartsHost.replaceChildren(...icons);
     }
 
-    const wLabel =
-      cur === 'rain'
-        ? 'Ливень'
-        : cur === 'fog'
-          ? 'Туман'
-          : cur === 'blizzard'
-            ? 'Метель'
-            : cur === 'sandstorm'
-              ? 'Буря'
-              : night
-                ? 'Ночь'
-                : 'День';
+    this.packVal.textContent = `${getBackpackUsed(h.backpack)}/${h.backpackCap}`;
+    const st = state.camp.storage;
+    this.woodVal.textContent = String(h.backpack.wood + st.wood);
+    this.stoneVal.textContent = String(h.backpack.stone + st.stone);
+    this.peltVal.textContent = String(h.backpack.pelts + st.pelts);
+    this.meatVal.textContent = String(h.backpack.meat + st.meat);
+    this.cropVal.textContent = String(h.backpack.crops + st.crops);
+    this.goodsVal.textContent = String(h.backpack.goods + st.goods);
+    this.dayVal.textContent = `Д${state.dayCount}`;
 
-    this.weatherVal.textContent = `Д${state.dayCount} · ${wLabel}`;
+    const obj = getCurrentObjective(state);
+    this.objTitle.textContent = `Цель: ${obj.title}`;
+    this.objHint.textContent = obj.hint;
   }
 }
